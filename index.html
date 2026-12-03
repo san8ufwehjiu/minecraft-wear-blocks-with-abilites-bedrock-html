@@ -1,7 +1,148 @@
 
-<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wearable Blocks Builder</title><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><style>*{box-sizing:border-box}body{margin:0;background:#111820;color:white;font-family:Arial;padding:20px}h1{color:#e8c46a}button{width:100%;padding:17px;border:0;border-radius:12px;background:#d4a43c;color:#171717;font-size:17px;font-weight:bold;margin:10px 0}button:disabled{opacity:.5} .panel{background:#202b35;border-radius:14px;padding:17px;margin:15px 0}small{color:#b7c4ce}#status{white-space:pre-wrap;color:#a9e8a9}</style></head><body><h1>🧱 WEARABLE BLOCKS</h1><p>Minecraft Bedrock 26.62 Add-on Builder</p><div class="panel"><b>39 Wearable Blocks</b><p>Head · Body · Legs · Feet · Hands</p><small>Automatically creates both packs and packages them into one MCADDON.</small></div><button id="build">BUILD & DOWNLOAD MCADDON</button><div class="panel" id="status">Ready to build.</div><script>
-const items=[["stripped_oak_log","Stripped Oak Log","head",[190,155,104],1],["oak_fence","Oak Fence","head",[157,111,65],1],["oak_door","Oak Door","head",[151,102,55],1],["tnt","TNT","head",[210,65,55],1],["jukebox","Jukebox","head",[120,72,43],1],["hay_bale","Hay Bale","chest",[207,176,55],1],["tuff","Tuff","chest",[105,105,101],1],["obsidian","Obsidian","chest",[45,34,68],5],["torch","Torch","legs",[238,154,43],1],["netherrack","Netherrack","legs",[145,63,54],1],["bamboo","Bamboo","legs",[111,168,66],1],["oak_stairs","Oak Stairs","feet",[164,117,67],1],["bell","Bell","feet",[211,166,58],1],["soul_sand","Soul Sand","feet",[91,69,54],1],["nether_brick","Nether Brick","feet",[86,45,47],1],["oak_planks","Oak Planks","hand",[172,130,78],0],["crafting_table","Crafting Table","hand",[143,101,60],0],["chest","Chest","hand",[160,111,52],0],["cobblestone","Cobblestone","hand",[119,119,119],0],["furnace","Furnace","hand",[100,100,100],0],["fletching_table","Fletching Table","hand",[161,127,75],0],["bed","Bed","hand",[177,61,61],0],["sand","Sand","hand",[218,204,143],0],["cactus","Cactus","hand",[61,133,66],0],["iron_block","Iron Block","hand",[191,195,196],0],["diamond_block","Diamond Block","hand",[73,211,194],0],["gold_block","Gold Block","hand",[244,195,47],0],["beacon","Beacon","hand",[103,218,202],0],["end_stone","End Stone","hand",[220,219,155],0],["dragon_egg","Dragon Egg","hand",[47,38,62],0],["dirt_head","Dirt Head","head",[121,85,58],1],["dirt_chest","Dirt Body","chest",[121,85,58],1],["dirt_legs","Dirt Legs","legs",[121,85,58],1],["dirt_feet","Dirt Feet","feet",[121,85,58],1],["deepslate_head","Deepslate Head","head",[76,78,82],1],["deepslate_chest","Deepslate Body","chest",[76,78,82],1],["deepslate_legs","Deepslate Legs","legs",[76,78,82],1],["deepslate_feet","Deepslate Feet","feet",[76,78,82],1],["stonecutter","Stonecutter","chest",[143,143,143],5]];
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wearable Blocks Add-on Builder</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#101820;color:#f4f4f4;font-family:Arial,sans-serif}
+main{max-width:720px;margin:auto}h1{color:#e8bd55}p{line-height:1.5;color:#d0d8df}
+.panel{background:#202c37;padding:16px;border-radius:14px;margin:14px 0}
+button{width:100%;padding:17px;border:0;border-radius:12px;background:#e2b84f;color:#151515;font-weight:bold;font-size:17px}
+button:disabled{opacity:.5}#status{white-space:pre-wrap;color:#b8efb8}small{color:#b9c6d0}
+</style>
+</head>
+<body><main>
+<h1>🧱 WEARABLE BLOCKS</h1>
+<p>Bedrock add-on builder · creates one .mcaddon file</p>
+<div class="panel"><b>39 items</b><p>Head · Body · Legs · Feet · Hand items</p><small>Includes item icons, wearable definitions, attachable definitions, and a behavior script with visible effects.</small></div>
+<button id="build">BUILD & DOWNLOAD MCADDON</button>
+<div class="panel" id="status">Ready. Connect to the internet before building so JSZip can load.</div>
+<div class="panel"><b>After downloading</b><p>Open the .mcaddon with Minecraft. Activate both Wearable Blocks packs in the world settings. Turn on Cheats for the /give commands. Try:</p><small>/give @s wearblocks:oak_fence<br>/give @s wearblocks:dragon_egg</small></div>
+</main>
+<script>
+const ITEMS=[
+["stripped_oak_log","Stripped Oak Log","head",[190,155,104],1,"regeneration"],
+["oak_fence","Oak Fence","head",[157,111,65],1,"night_vision"],
+["oak_door","Oak Door","head",[151,102,55],1,"speed"],
+["tnt","TNT","head",[210,65,55],1,"fire_resistance"],
+["jukebox","Jukebox","head",[120,72,43],1,"strength"],
+["hay_bale","Hay Bale","chest",[207,176,55],1,"jump_boost"],
+["tuff","Tuff","chest",[105,105,101],1,"resistance"],
+["obsidian","Obsidian","chest",[45,34,68],5,"resistance"],
+["torch","Torch","legs",[238,154,43],1,"fire_resistance"],
+["netherrack","Netherrack","legs",[145,63,54],1,"fire_resistance"],
+["bamboo","Bamboo","legs",[111,168,66],1,"jump_boost"],
+["oak_stairs","Oak Stairs","feet",[164,117,67],1,"speed"],
+["bell","Bell","feet",[211,166,58],1,"haste"],
+["soul_sand","Soul Sand","feet",[91,69,54],1,"slow_falling"],
+["nether_brick","Nether Brick","feet",[86,45,47],1,"fire_resistance"],
+["oak_planks","Oak Planks","hand",[172,130,78],0,"haste"],
+["crafting_table","Crafting Table","hand",[143,101,60],0,"haste"],
+["chest","Chest","hand",[160,111,52],0,"health_boost"],
+["cobblestone","Cobblestone","hand",[119,119,119],0,"resistance"],
+["furnace","Furnace","hand",[100,100,100],0,"fire_resistance"],
+["fletching_table","Fletching Table","hand",[161,127,75],0,"speed"],
+["bed","Bed","hand",[177,61,61],0,"regeneration"],
+["sand","Sand","hand",[218,204,143],0,"slow_falling"],
+["cactus","Cactus","hand",[61,133,66],0,"strength"],
+["iron_block","Iron Block","hand",[191,195,196],0,"resistance"],
+["diamond_block","Diamond Block","hand",[73,211,194],0,"strength"],
+["gold_block","Gold Block","hand",[244,195,47],0,"haste"],
+["beacon","Beacon","hand",[103,218,202],0,"speed"],
+["end_stone","End Stone","hand",[220,219,155],0,"night_vision"],
+["dragon_egg","Dragon Egg","hand",[47,38,62],0,"rift"],
+["dirt_head","Dirt Head","head",[121,85,58],1,"health_boost"],
+["dirt_chest","Dirt Body","chest",[121,85,58],1,"resistance"],
+["dirt_legs","Dirt Legs","legs",[121,85,58],1,"speed"],
+["dirt_feet","Dirt Feet","feet",[121,85,58],1,"jump_boost"],
+["deepslate_head","Deepslate Head","head",[76,78,82],1,"night_vision"],
+["deepslate_chest","Deepslate Body","chest",[76,78,82],1,"resistance"],
+["deepslate_legs","Deepslate Legs","legs",[76,78,82],1,"haste"],
+["deepslate_feet","Deepslate Feet","feet",[76,78,82],1,"slow_falling"],
+["stonecutter","Stonecutter","chest",[143,143,143],5,"haste"]
+];
+const $=id=>document.getElementById(id);
 function uuid(){return"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{let r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)})}
-function png(color){let c=document.createElement("canvas");c.width=c.height=32;let x=c.getContext("2d");x.fillStyle="rgb("+color.join(",")+")";x.fillRect(0,0,32,32);for(let y=0;y<32;y+=4)for(let a=0;a<32;a+=4){if(Math.random()>.65){x.fillStyle="rgba(0,0,0,.17)";x.fillRect(a,y,4,4)}}x.strokeStyle="#292929";x.lineWidth=2;x.strokeRect(1,1,30,30);return c.toDataURL("image/png").split(",")[1]}
-document.getElementById("build").onclick=async()=>{let b=document.getElementById("build"),s=document.getElementById("status");if(!window.JSZip){s.textContent="JSZip did not load. Check your internet connection and reopen Preview.";return}b.disabled=true;s.textContent="Building Behavior Pack and Resource Pack...";try{let bp=new JSZip(),rp=new JSZip(),bh=uuid(),bm=uuid(),rh=uuid(),rm=uuid();bp.file("manifest.json",JSON.stringify({format_version:2,header:{name:"Wearable Blocks BP",description:"Wearable Blocks for Bedrock 26.62",uuid:bh,version:[1,0,0],min_engine_version:[1,20,30]},modules:[{type:"data",uuid:bm,version:[1,0,0]},{type:"script",language:"javascript",uuid:uuid(),version:[1,0,0],entry:"scripts/main.js"}],dependencies:[{uuid:rh,version:[1,0,0]},{module_name:"@minecraft/server",version:"2.0.0"}]},null,2));rp.file("manifest.json",JSON.stringify({format_version:2,header:{name:"Wearable Blocks RP",description:"Wearable Blocks textures",uuid:rh,version:[1,0,0],min_engine_version:[1,20,30]},modules:[{type:"resources",uuid:rm,version:[1,0,0]}]},null,2));let atlas={resource_pack_name:"Wearable Blocks",texture_name:"atlas.items",texture_data:{}};let slots={head:"slot.armor.head",chest:"slot.armor.chest",legs:"slot.armor.legs",feet:"slot.armor.feet",hand:"slot.weapon.mainhand"};for(let [id,name,slot,color,armor] of items){let key="wearblocks:"+id;atlas.texture_data[key]={textures:"textures/items/"+id};bp.file("items/"+id+".json",JSON.stringify({format_version:"1.20.30","minecraft:item":{description:{identifier:key,menu_category:{category:"equipment"}},components:{"minecraft:icon":{texture:key},"minecraft:display_name":{value:name},"minecraft:max_stack_size":1,"minecraft:wearable":{slot:slots[slot],protection:armor}}}},null,2));rp.file("textures/items/"+id+".png",png(color),{base64:true})}rp.file("textures/item_texture.json",JSON.stringify(atlas,null,2));let script=`import {world,system,EquipmentSlot} from "@minecraft/server";const ids={head:"oak_fence",chest:"obsidian",legs:"netherrack",feet:"soul_sand"};function wearing(p,slot,id){try{return p.getComponent("minecraft:equippable")?.getEquipment(slot)?.typeId==="wearblocks:"+id}catch{return false}}function fx(p,id,d=80,a=0){try{p.addEffect(id,d,{amplifier:a,showParticles:false})}catch{}}system.runInterval(()=>{for(const p of world.getPlayers()){if(wearing(p,EquipmentSlot.Head,"oak_fence"))fx(p,"regeneration");if(wearing(p,EquipmentSlot.Chest,"obsidian")){fx(p,"resistance",80,1);fx(p,"slowness",80,1)}if(wearing(p,EquipmentSlot.Legs,"netherrack"))fx(p,"fire_resistance",100);if(wearing(p,EquipmentSlot.Feet,"soul_sand"))fx(p,"speed",80,2);if(wearing(p,EquipmentSlot.Feet,"oak_stairs"))fx(p,"jump_boost",80,1);if(wearing(p,EquipmentSlot.Legs,"torch")){try{let l=p.location;p.dimension.spawnParticle("minecraft:basic_flame_particle",{x:l.x,y:l.y+1,z:l.z})}catch{}}if(wearing(p,EquipmentSlot.Feet,"bell")&&system.currentTick%60===0){try{p.dimension.playSound("block.bell.use",p.location,{volume:.7,pitch:1})}catch{}}if(wearing(p,EquipmentSlot.Chest,"stonecutter"))fx(p,"haste",80,1);if(wearing(p,EquipmentSlot.Legs,"deepslate_legs")&&wearing(p,EquipmentSlot.Chest,"deepslate_chest")&&wearing(p,EquipmentSlot.Head,"deepslate_head")&&wearing(p,EquipmentSlot.Feet,"deepslate_feet")){fx(p,"night_vision",100);fx(p,"water_breathing",100)}if(wearing(p,EquipmentSlot.Legs,"bamboo"))fx(p,"jump_boost",80,2)}},20);world.afterEvents.playerInteractWithBlock.subscribe(e=>{if(!wearing(e.player,EquipmentSlot.Head,"oak_door"))return;if(!e.block.typeId.endsWith("_door"))return;let l=e.player.location;try{e.player.dimension.spawnEntity("minecraft:chicken",{x:l.x+1,y:l.y,z:l.z})}catch{}});world.afterEvents.itemUse.subscribe(e=>{let p=e.source;if(p.typeId!=="minecraft:player")return;let id=e.itemStack.typeId;if(id==="wearblocks:jukebox"){try{p.dimension.playSound("record.13",p.location)}catch{}}if(id==="wearblocks:dragon_egg"){try{let l=p.location;p.dimension.spawnParticle("minecraft:portal_directional",{x:l.x,y:l.y+1,z:l.z});p.dimension.playSound("mob.endermen.portal",l)}catch{}}if(id==="wearblocks:end_stone"){try{let l=p.location;p.dimension.spawnEntity("minecraft:allay",{x:l.x+1,y:l.y,z:l.z})}catch{}}});world.afterEvents.playerSpawn.subscribe(e=>{if(e.initialSpawn)system.runTimeout(()=>e.player.sendMessage("§6[Wearable Blocks] §fAdd-on loaded! Try /give @s wearblocks:oak_fence"),40)});`;bp.file("scripts/main.js",script);let readme="WEARABLE BLOCKS BEDROCK 26.62\\nActivate the Behavior Pack. Its Resource Pack dependency should activate the matching RP. Cheats are needed for /give. Example: /give @s wearblocks:oak_fence\\nThis starter includes 39 wearable items and selected passive/visual abilities. It does not include every requested mechanic or custom 3D block armor models. No experiments are intentionally required. If Minecraft reports a script API version error, the dependency must be updated for your exact game build.";bp.file("README.txt",readme);s.textContent="Packaging two separate MC packs...";let outer=new JSZip();outer.file("WearableBlocks_BP.mcpack",await bp.generateAsync({type:"blob"}));outer.file("WearableBlocks_RP.mcpack",await rp.generateAsync({type:"blob"}));let blob=await outer.generateAsync({type:"blob"});let url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="WearableBlocks_26.62.mcaddon";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);s.textContent="SUCCESS! WearableBlocks_26.62.mcaddon downloaded. Open it with Minecraft."; }catch(e){s.textContent="BUILD ERROR: "+e.message}finally{b.disabled=false}};
+function png(rgb,id){
+ const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d");
+ x.fillStyle=`rgb(${rgb.join(",")})`;x.fillRect(0,0,64,64);
+ let seed=0;for(let i=0;i<id.length;i++)seed=(seed*31+id.charCodeAt(i))>>>0;
+ for(let y=0;y<64;y+=8)for(let z=0;z<64;z+=8){seed=(seed*1664525+1013904223)>>>0;if(seed%4===0){x.fillStyle="rgba(0,0,0,.18)";x.fillRect(z,y,8,8)}else if(seed%7===0){x.fillStyle="rgba(255,255,255,.15)";x.fillRect(z,y,8,8)}}
+ x.strokeStyle="rgba(20,20,20,.75)";x.lineWidth=3;x.strokeRect(2,2,60,60);
+ return c.toDataURL("image/png").split(",")[1]
+}
+function geom(slot){
+ const dims={
+ head:{bone:"head",origin:[-4,-8,-4],size:[8,8,8]},
+ chest:{bone:"body",origin:[-4,0,-2],size:[8,12,4]},
+ legs:{bone:"leftLeg",origin:[-2,0,-2],size:[4,12,4]},
+ feet:{bone:"leftLeg",origin:[-2,0,-2],size:[4,4,4]},
+ hand:{bone:"rightItem",origin:[-2,-2,-2],size:[4,4,4]}
+ }[slot];
+ return {"format_version":"1.12.0","minecraft:geometry":[{"description":{"identifier":"geometry.wearblocks."+slot,"texture_width":64,"texture_height":64,"visible_bounds_width":3,"visible_bounds_height":3,"visible_bounds_offset":[0,1,0]},"bones":[{"name":dims.bone,"pivot":[0,0,0],"cubes":[{"origin":dims.origin,"size":dims.size,"uv":[0,0]}]}]}]}
+}
+function makeScript(){
+ return `import { world, system, EquipmentSlot } from "@minecraft/server";
+const slots={head:EquipmentSlot.Head,chest:EquipmentSlot.Chest,legs:EquipmentSlot.Legs,feet:EquipmentSlot.Feet};
+const effects=${JSON.stringify(ITEMS.filter(x=>x[2]!=="hand").map(x=>({id:"wearblocks:"+x[0],slot:x[2],effect:x[5]})))};
+function equipped(p,slot,id){try{return p.getComponent("minecraft:equippable")?.getEquipment(slots[slot])?.typeId==="wearblocks:"+id}catch(e){return false}}
+function safeEffect(p,id,duration=80,amp=0){try{p.addEffect(id,duration,{amplifier:amp,showParticles:false})}catch(e){}}
+system.runInterval(()=>{for(const p of world.getPlayers()){
+ for(const a of effects){if(equipped(p,a.slot,a.id.split(":")[1]) && a.effect!=="rift" && a.effect!=="thorns")safeEffect(p,a.effect,100,0)}
+ if(equipped(p,"head","dirt_head")&&equipped(p,"chest","dirt_chest")&&equipped(p,"legs","dirt_legs")&&equipped(p,"feet","dirt_feet")){safeEffect(p,"health_boost",120,1);safeEffect(p,"resistance",120,0)}
+ if(equipped(p,"head","deepslate_head")&&equipped(p,"chest","deepslate_chest")&&equipped(p,"legs","deepslate_legs")&&equipped(p,"feet","deepslate_feet")){safeEffect(p,"night_vision",120,0);safeEffect(p,"resistance",120,1)}
+}},20);
+world.afterEvents.itemUse.subscribe(ev=>{
+ const p=ev.source;if(!p||p.typeId!=="minecraft:player")return;
+ const id=ev.itemStack?.typeId;
+ if(id==="wearblocks:dragon_egg"){
+  const l=p.location;
+  try{p.dimension.playSound("mob.endermen.portal",l,{volume:1,pitch:.7})}catch(e){p.sendMessage("§cPortal sound could not play: "+e)}
+  for(let i=0;i<24;i++){const a=i*Math.PI/12;const pos={x:l.x+Math.cos(a)*1.4,y:l.y+.4+(i%6)*.25,z:l.z+Math.sin(a)*1.4};try{p.dimension.spawnParticle("minecraft:basic_portal_particle",pos)}catch(e){}}
+  try{const dest={x:l.x+8,y:l.y,z:l.z+8};p.teleport(dest,{dimension:p.dimension,rotation:p.getRotation()});p.sendMessage("§5Dimensional Rift!")}catch(e){p.sendMessage("§cRift teleport failed: "+e)}
+ }
+ if(id==="wearblocks:jukebox"){try{p.dimension.playSound("record.13",p.location,{volume:1,pitch:1})}catch(e){p.sendMessage("Sound error: "+e)}}
+ if(id==="wearblocks:bell"){try{p.dimension.playSound("block.bell.use",p.location,{volume:1,pitch:1})}catch(e){}}
+ const handEffects={"wearblocks:oak_planks":"haste","wearblocks:crafting_table":"haste","wearblocks:chest":"health_boost","wearblocks:cobblestone":"resistance","wearblocks:furnace":"fire_resistance","wearblocks:fletching_table":"speed","wearblocks:bed":"regeneration","wearblocks:sand":"slow_falling","wearblocks:cactus":"strength","wearblocks:iron_block":"resistance","wearblocks:diamond_block":"strength","wearblocks:gold_block":"haste","wearblocks:beacon":"speed","wearblocks:end_stone":"night_vision"};
+ if(handEffects[id])safeEffect(p,handEffects[id],200,0);
+});
+world.afterEvents.playerSpawn.subscribe(ev=>{if(ev.initialSpawn)system.runTimeout(()=>{try{ev.player.sendMessage("§6Wearable Blocks loaded. Use /give @s wearblocks:dragon_egg to test the rift.")}catch(e){}},40)});
+`
+}
+$("build").onclick=async()=>{
+ const btn=$("build"),status=$("status");
+ if(!window.JSZip){status.textContent="JSZip did not load. Check internet, then reload this page.";return}
+ btn.disabled=true;status.textContent="Building packs and textures...";
+ try{
+  const bp=new JSZip(),rp=new JSZip(),bh=uuid(),rh=uuid();
+  bp.file("manifest.json",JSON.stringify({format_version:2,header:{name:"Wearable Blocks BP",description:"Wearable Blocks for Bedrock",uuid:bh,version:[1,0,0],min_engine_version:[1,20,30]},modules:[{type:"data",uuid:uuid(),version:[1,0,0]},{type:"script",language:"javascript",uuid:uuid(),version:[1,0,0],entry:"scripts/main.js"}],dependencies:[{uuid:rh,version:[1,0,0]},{module_name:"@minecraft/server",version:"2.0.0"}]},null,2));
+  rp.file("manifest.json",JSON.stringify({format_version:2,header:{name:"Wearable Blocks RP",description:"Wearable Blocks textures and attachables",uuid:rh,version:[1,0,0],min_engine_version:[1,20,30]},modules:[{type:"resources",uuid:uuid(),version:[1,0,0]}]},null,2));
+  rp.file("textures/item_texture.json",JSON.stringify({resource_pack_name:"Wearable Blocks",texture_name:"atlas.items",texture_data:Object.fromEntries(ITEMS.map(x=>["wearblocks_"+x[0],{textures:"textures/items/"+x[0]}]))},null,2));
+  const slotMap={head:"slot.armor.head",chest:"slot.armor.chest",legs:"slot.armor.legs",feet:"slot.armor.feet",hand:"slot.weapon.mainhand"};
+  const slots=["head","chest","legs","feet","hand"];
+  for(const slot of slots)rp.file("models/entity/wearblocks_"+slot+".geo.json",JSON.stringify(geom(slot),null,2));
+  rp.file("render_controllers/wearblocks.render_controllers.json",JSON.stringify({"format_version":"1.8.0","render_controllers":{"controller.render.wearblocks":{"geometry":"Geometry.default","materials":[{"*":"Material.default"}],"textures":["Texture.default"]}}},null,2));
+  for(const [id,name,slot,color,armor] of ITEMS){
+   const tex="wearblocks_"+id;
+   bp.file("items/"+id+".json",JSON.stringify({format_version:"1.20.30","minecraft:item":{description:{identifier:"wearblocks:"+id,menu_category:{category:"equipment"}},components:{"minecraft:icon":{texture:tex},"minecraft:display_name":{value:name},"minecraft:max_stack_size":1,"minecraft:wearable":{slot:slotMap[slot],protection:armor}}}},null,2));
+   rp.file("textures/items/"+id+".png",png(color,id),{base64:true});
+   rp.file("attachables/"+id+".attachable.json",JSON.stringify({format_version:"1.10.0","minecraft:attachable":{description:{identifier:"wearblocks:"+id,materials:{default:"entity_alphatest"},textures:{default:"textures/items/"+id},geometry:{default:"geometry.wearblocks."+slot},render_controllers:["controller.render.wearblocks"]}}},null,2));
+  }
+  bp.file("scripts/main.js",makeScript());
+  bp.file("README.txt","Wearable Blocks for Minecraft Bedrock. Activate BOTH packs. Cheats are needed for /give. Test with: /give @s wearblocks:dragon_egg. This is a starter implementation; custom player attachment geometry and Script API behavior can vary by Bedrock version. If the game reports a manifest or script API error, send a screenshot of the error.");
+  status.textContent="Packaging behavior and resource packs...";
+  const outer=new JSZip();
+  outer.file("WearableBlocks_BP.mcpack",await bp.generateAsync({type:"blob"}));
+  outer.file("WearableBlocks_RP.mcpack",await rp.generateAsync({type:"blob"}));
+  const blob=await outer.generateAsync({type:"blob"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="WearableBlocks_Bedrock.mcaddon";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),15000);
+  status.textContent="Download started: WearableBlocks_Bedrock.mcaddon. Import it into Minecraft, then activate BOTH packs.";
+ }catch(err){status.textContent="BUILD ERROR: "+(err?.stack||err)}
+ finally{btn.disabled=false}
+};
 </script></body></html>
