@@ -4,72 +4,31 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wearable Blocks Add-on Builder</title>
+<title>Wearable Blocks Test Builder</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:22px;background:#101318;color:white;font-family:Arial}
-main{max-width:750px;margin:auto}
-h1{font-size:27px}
-p{color:#bbc4d0;line-height:1.5}
-button{width:100%;padding:17px;background:#25a66a;color:white;border:0;border-radius:12px;font-size:18px;font-weight:bold}
-.panel{background:#1c2530;border:1px solid #354354;padding:20px;border-radius:16px}
+body{background:#10151d;color:white;font-family:Arial;padding:20px}
+main{max-width:650px;margin:auto}
+.panel{background:#202b38;padding:20px;border-radius:15px}
+button{width:100%;padding:17px;border:0;border-radius:12px;background:#28a86b;color:white;font-size:17px;font-weight:bold}
 #status{white-space:pre-wrap;color:#a8f0bd;margin-top:15px}
 </style>
 </head>
 <body>
 <main>
-<h1>🧱 Wearable Blocks</h1>
-<p>39 block-themed wearable items with textures, wearable equipment, and special abilities.</p>
+<h1>🧱 Wearable Blocks Test</h1>
+<p>Test three custom wearable items in Minecraft Bedrock.</p>
 <div class="panel">
-<button id="build">BUILD & DOWNLOAD MCADDON</button>
-<div id="status">Ready to build!</div>
+<button id="build">BUILD TEST MCADDON</button>
+<div id="status">Ready!</div>
 </div>
-<p>Import the downloaded addon into Minecraft. Activate both the Behavior Pack and Resource Pack in your test world.</p>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
-const blocks=[
-["stone","Stone","head","#858585"],
-["cobblestone","Cobblestone","chest","#77736c"],
-["dirt","Dirt","legs","#79543a"],
-["grass","Grass Block","head","#6c9b45"],
-["oak_log","Oak Log","chest","#9b7045"],
-["oak_planks","Oak Planks","legs","#b58a52"],
-["leaves","Leaves","head","#397b35"],
-["sand","Sand","feet","#d8c27c"],
-["glass","Glass","head","#a9dce2"],
-["ice","Ice","feet","#9dd9f4"],
-["packed_ice","Packed Ice","legs","#6cb7df"],
-["snow","Snow","head","#e8f3f5"],
-["clay","Clay","chest","#9b9eae"],
-["brick","Bricks","chest","#a85e4e"],
-["moss","Moss Block","head","#638b4a"],
-["magma","Magma Block","feet","#d45b25"],
-["obsidian","Obsidian","chest","#302544"],
-["crying_obsidian","Crying Obsidian","head","#57336e"],
-["glowstone","Glowstone","head","#e3b84b"],
-["sea_lantern","Sea Lantern","chest","#86d6cb"],
-["prismarine","Prismarine","legs","#4e9b8a"],
-["sponge","Sponge","chest","#d9c34d"],
-["tnt","TNT","hand","#c7473e"],
-["hay_bale","Hay Bale","feet","#c9a83e"],
-["cactus","Cactus","chest","#4f9348"],
-["pumpkin","Pumpkin","head","#d77a25"],
-["melon","Melon","head","#6f9d49"],
-["coal_block","Coal Block","legs","#34383d"],
-["iron_block","Iron Block","chest","#b8c0c7"],
-["gold_block","Gold Block","head","#f0c43b"],
-["diamond_block","Diamond Block","chest","#42c8c1"],
-["emerald_block","Emerald Block","head","#36a86b"],
-["lapis_block","Lapis Block","legs","#315aa5"],
-["redstone_block","Redstone Block","hand","#b53a36"],
-["nether_brick","Nether Brick","feet","#633b3e"],
-["end_stone","End Stone","legs","#d6d19a"],
-["beacon","Beacon","head","#6cc9d6"],
-["jukebox","Jukebox","chest","#9a623b"],
-["chest","Chest","hand","#a8753e"],
-["dragon_egg","Dragon Egg","head","#282332"]
+const items=[
+{id:"stone_helmet",name:"Stone Helmet",slot:"slot.armor.head",color:"#858585",ability:"night_vision"},
+{id:"diamond_chestplate",name:"Diamond Chestplate",slot:"slot.armor.chest",color:"#35c9c2",ability:"resistance"},
+{id:"ice_boots",name:"Ice Boots",slot:"slot.armor.feet",color:"#8bdcf5",ability:"jump_boost"}
 ];
 
 function uuid(){
@@ -78,379 +37,141 @@ let r=Math.random()*16|0;
 return(c==="x"?r:(r&3|8)).toString(16);
 });
 }
+
 function addJSON(zip,path,data){
 zip.file(path,JSON.stringify(data,null,2));
 }
-function makeTexture(color,id){
-let c=document.createElement("canvas");
-c.width=c.height=64;
-let ctx=c.getContext("2d");
-ctx.fillStyle=color;
-ctx.fillRect(0,0,64,64);
-let rgb=color.match(/[a-f\d]{2}/gi).map(x=>parseInt(x,16));
-function shade(n){
-return `rgb(${Math.max(0,Math.min(255,rgb[0]+n))},${Math.max(0,Math.min(255,rgb[1]+n))},${Math.max(0,Math.min(255,rgb[2]+n))})`;
-}
-for(let y=0;y<64;y+=8){
-for(let x=0;x<64;x+=8){
-ctx.fillStyle=shade(((x*13+y*7)%5)*8-16);
-ctx.fillRect(x,y,8,8);
-}}
-ctx.fillStyle="rgba(255,255,255,.2)";
-ctx.fillRect(0,0,64,3);
-ctx.fillRect(0,0,3,64);
-ctx.fillStyle="rgba(0,0,0,.25)";
-ctx.fillRect(61,0,3,64);
-ctx.fillRect(0,61,64,3);
-ctx.strokeStyle="rgba(0,0,0,.25)";
-ctx.strokeRect(1,1,62,62);
 
-if(id.includes("obsidian")||id==="dragon_egg"){
-for(let i=0;i<9;i++){
-ctx.fillStyle=i%2?"#a34bd1":"#17101f";
-ctx.fillRect((i*23)%58,(i*31)%58,5,13);
+function texture(color,id){
+let c=document.createElement("canvas");
+c.width=64;c.height=64;
+let x=c.getContext("2d");
+x.fillStyle=color;
+x.fillRect(0,0,64,64);
+
+let rgb=color.match(/[a-f\d]{2}/gi).map(v=>parseInt(v,16));
+function shade(n){
+return `rgb(${Math.min(255,Math.max(0,rgb[0]+n))},${Math.min(255,Math.max(0,rgb[1]+n))},${Math.min(255,Math.max(0,rgb[2]+n))})`;
+}
+
+for(let y=0;y<64;y+=8){
+for(let xx=0;xx<64;xx+=8){
+x.fillStyle=shade(((xx*13+y*7)%5)*8-15);
+x.fillRect(xx,y,8,8);
 }}
-if(id.includes("log")){
-ctx.fillStyle=shade(-25);
-ctx.beginPath();ctx.arc(32,32,19,0,Math.PI*2);ctx.fill();
-ctx.fillStyle=shade(15);
-ctx.beginPath();ctx.arc(32,32,12,0,Math.PI*2);ctx.fill();
-ctx.fillStyle=shade(-8);
-ctx.beginPath();ctx.arc(32,32,5,0,Math.PI*2);ctx.fill();
+
+x.fillStyle="rgba(255,255,255,.3)";
+x.fillRect(0,0,64,3);
+x.fillRect(0,0,3,64);
+x.fillStyle="rgba(0,0,0,.3)";
+x.fillRect(61,0,3,64);
+x.fillRect(0,61,64,3);
+
+if(id==="diamond_chestplate"){
+x.fillStyle="#b9ffff";
+x.fillRect(12,12,40,40);
+x.fillStyle=color;
+x.fillRect(17,17,30,30);
 }
-if(id==="tnt"){
-ctx.fillStyle="white";
-ctx.fillRect(4,23,56,18);
-ctx.fillStyle="#c52d2d";
-ctx.font="bold 12px Arial";
-ctx.textAlign="center";
-ctx.fillText("TNT",32,36);
+if(id==="ice_boots"){
+x.fillStyle="#e5ffff";
+x.fillRect(8,10,9,44);
+x.fillRect(26,10,8,44);
+x.fillRect(46,10,9,44);
 }
-if(id.includes("ice")||id==="glass"){
-ctx.fillStyle="rgba(255,255,255,.5)";
-ctx.fillRect(9,8,7,45);
-ctx.fillRect(27,8,4,45);
-ctx.fillRect(45,8,7,45);
-}
-if(id==="beacon"){
-ctx.fillStyle="rgba(255,255,255,.7)";
-ctx.fillRect(28,0,8,64);
-ctx.fillRect(0,28,64,8);
-}
+
 return c.toDataURL("image/png").split(",")[1];
 }
 
-function geometry(id,slot){
-let bone,cube;
-if(slot==="head"){
-bone="armor.head";
-cube={origin:[-5,-9,-5],size:[10,10,10],uv:[0,0]};
-}else if(slot==="chest"){
-bone="armor.body";
-cube={origin:[-5,-1,-3],size:[10,13,6],uv:[0,0]};
-}else if(slot==="legs"){
-bone="armor.leftLeg";
-cube={origin:[-3,-1,-3],size:[6,13,6],uv:[0,0]};
-}else if(slot==="feet"){
-bone="armor.leftBoot";
-cube={origin:[-3,0,-4],size:[6,4,8],uv:[0,0]};
+function geometry(item){
+let cube;
+if(item.id==="stone_helmet"){
+cube={origin:[-4,-8,-4],size:[8,8,8],uv:[0,0]};
+}else if(item.id==="diamond_chestplate"){
+cube={origin:[-4,12,-3],size:[8,12,6],uv:[0,0]};
 }else{
-bone="armor.rightArm";
-cube={origin:[-3,-4,-2],size:[6,8,4],uv:[0,0]};
+cube={origin:[-4,0,-4],size:[8,4,8],uv:[0,0]};
 }
+
 return {
-format_version:"1.12.0",
+format_version:"1.16.0",
 "minecraft:geometry":[{
 description:{
-identifier:"geometry.wearblocks."+id,
+identifier:"geometry.wearblocks."+item.id,
 texture_width:64,
 texture_height:64,
 visible_bounds_width:2,
-visible_bounds_height:2,
+visible_bounds_height:3,
 visible_bounds_offset:[0,1,0]
 },
-bones:[{name:bone,pivot:[0,0,0],cubes:[cube]}]
+bones:[{
+name:"wearable",
+pivot:[0,0,0],
+binding:"q.item_slot_to_bone_name(context.item_slot)",
+cubes:[cube]
+}]
 }]
 };
 }
 
-function script(){
+function makeScript(){
 return `
-import { world, system, EquipmentSlot } from "@minecraft/server";
+import {world,system,EquipmentSlot} from "@minecraft/server";
 
-const slots=[
-EquipmentSlot.Head,EquipmentSlot.Chest,
-EquipmentSlot.Legs,EquipmentSlot.Feet,
-EquipmentSlot.Mainhand,EquipmentSlot.Offhand
+const tests=[
+{ id:"wearblocks:stone_helmet",slot:EquipmentSlot.Head,effect:"night_vision"},
+{ id:"wearblocks:diamond_chestplate",slot:EquipmentSlot.Chest,effect:"resistance"},
+{ id:"wearblocks:ice_boots",slot:EquipmentSlot.Feet,effect:"jump_boost"}
 ];
 
-const lastPulse=new Map();
-
-function particle(p,type,x=0,y=1,z=0){
-try{
-p.dimension.spawnParticle(type,{
-x:p.location.x+x,
-y:p.location.y+y,
-z:p.location.z+z
-});
-}catch(e){}
-}
-function sound(p,type){
-try{p.playSound(type,{volume:.8,pitch:1});}catch(e){}
-}
-function effect(p,type,ticks=50,amp=0){
-try{p.addEffect(type,ticks,{amplifier:amp,showParticles:false});}catch(e){}
-}
-function ring(p,type){
-for(let i=0;i<12;i++){
-let a=Math.PI*2*i/12;
-particle(p,type,Math.cos(a)*1.5,.5,Math.sin(a)*1.5);
-}
-}
-function ability(p,id){
-switch(id){
-
-case "stone":
-effect(p,"slow_falling",70);
-ring(p,"minecraft:basic_smoke_particle");
-break;
-
-case "cobblestone":
-effect(p,"resistance",50);
-ring(p,"minecraft:critical_hit_emitter");
-break;
-
-case "dirt":
-effect(p,"haste",50);
-ring(p,"minecraft:basic_crit_particle");
-break;
-
-case "grass":
-effect(p,"regeneration",50);
-ring(p,"minecraft:happy_villager_particle");
-break;
-
-case "oak_log":
-effect(p,"strength",50);
-ring(p,"minecraft:basic_smoke_particle");
-break;
-
-case "oak_planks":
-effect(p,"speed",50);
-ring(p,"minecraft:basic_crit_particle");
-break;
-
-case "leaves":
-for(let i=0;i<12;i++)particle(p,"minecraft:basic_smoke_particle",(Math.random()-.5)*2,Math.random()*2,(Math.random()-.5)*2);
-break;
-
-case "sand":
-for(let i=0;i<16;i++)particle(p,"minecraft:basic_smoke_particle",(Math.random()-.5)*2,Math.random()*2,(Math.random()-.5)*2);
-break;
-
-case "glass":
-effect(p,"resistance",45);
-ring(p,"minecraft:blue_flame_particle");
-break;
-
-case "ice":
-case "packed_ice":
-effect(p,"speed",60,1);
-ring(p,"minecraft:snowflake_particle");
-break;
-
-case "snow":
-effect(p,"slow_falling",70);
-ring(p,"minecraft:snowflake_particle");
-break;
-
-case "clay":
-effect(p,"resistance",50);
-ring(p,"minecraft:water_splash_particle");
-break;
-
-case "brick":
-effect(p,"strength",50);
-ring(p,"minecraft:basic_smoke_particle");
-break;
-
-case "moss":
-effect(p,"regeneration",50);
-ring(p,"minecraft:spore_blossom_shower_particle");
-break;
-
-case "magma":
-ring(p,"minecraft:basic_flame_particle");
-sound(p,"fire.ignite");
-break;
-
-case "obsidian":
-effect(p,"resistance",65,1);
-ring(p,"minecraft:portal_directional");
-break;
-
-case "crying_obsidian":
-effect(p,"regeneration",60);
-ring(p,"minecraft:portal_directional");
-break;
-
-case "glowstone":
-effect(p,"night_vision",100);
-ring(p,"minecraft:totem_particle");
-break;
-
-case "sea_lantern":
-effect(p,"water_breathing",80);
-ring(p,"minecraft:water_splash_particle");
-break;
-
-case "prismarine":
-effect(p,"speed",50);
-ring(p,"minecraft:water_splash_particle");
-break;
-
-case "sponge":
-effect(p,"regeneration",50);
-ring(p,"minecraft:water_splash_particle");
-break;
-
-case "tnt":
-p.applyImpulse({x:0,y:.85,z:0});
-ring(p,"minecraft:basic_smoke_particle");
-sound(p,"random.explode");
-break;
-
-case "hay_bale":
-p.applyImpulse({x:0,y:.7,z:0});
-ring(p,"minecraft:happy_villager_particle");
-sound(p,"random.pop");
-break;
-
-case "cactus":
-effect(p,"strength",50);
-ring(p,"minecraft:spore_blossom_shower_particle");
-break;
-
-case "pumpkin":
-effect(p,"night_vision",100);
-ring(p,"minecraft:basic_flame_particle");
-break;
-
-case "melon":
-effect(p,"regeneration",50);
-ring(p,"minecraft:happy_villager_particle");
-break;
-
-case "coal_block":
-effect(p,"speed",50);
-ring(p,"minecraft:basic_smoke_particle");
-break;
-
-case "iron_block":
-effect(p,"resistance",60);
-ring(p,"minecraft:critical_hit_emitter");
-break;
-
-case "gold_block":
-effect(p,"regeneration",60);
-ring(p,"minecraft:totem_particle");
-break;
-
-case "diamond_block":
-effect(p,"resistance",65,1);
-ring(p,"minecraft:blue_flame_particle");
-break;
-
-case "emerald_block":
-effect(p,"regeneration",60);
-ring(p,"minecraft:happy_villager_particle");
-break;
-
-case "lapis_block":
-effect(p,"jump_boost",60,1);
-ring(p,"minecraft:enchanting_table_particle");
-break;
-
-case "redstone_block":
-effect(p,"speed",60,1);
-ring(p,"minecraft:redstone_wire_dust_particle");
-sound(p,"random.click");
-break;
-
-case "nether_brick":
-effect(p,"fire_resistance",80);
-ring(p,"minecraft:basic_flame_particle");
-break;
-
-case "end_stone":
-effect(p,"levitation",20);
-ring(p,"minecraft:portal_directional");
-break;
-
-case "beacon":
-effect(p,"haste",60);
-for(let y=0;y<5;y++)particle(p,"minecraft:blue_flame_particle",0,y,0);
-sound(p,"beacon.activate");
-break;
-
-case "jukebox":
-ring(p,"minecraft:note_particle");
-sound(p,"note.harp");
-break;
-
-case "chest":
-effect(p,"regeneration",60);
-ring(p,"minecraft:totem_particle");
-sound(p,"random.chestopen");
-break;
-
-case "dragon_egg":
-ring(p,"minecraft:portal_directional");
-for(let i=0;i<20;i++){
-particle(p,"minecraft:portal_directional",
-(Math.random()-.5)*2,
-Math.random()*2,
-(Math.random()-.5)*2);
-}
-sound(p,"mob.endermen.portal");
-try{
-let a=Math.random()*Math.PI*2;
-p.teleport({
-x:p.location.x+Math.cos(a)*5,
-y:p.location.y+1,
-z:p.location.z+Math.sin(a)*5
-},{dimension:p.dimension,keepVelocity:true});
-}catch(e){}
-break;
-}
-}
+const last=new Map();
 
 system.runInterval(()=>{
-for(const p of world.getAllPlayers()){
-let eq;
-try{eq=p.getComponent("minecraft:equippable");}catch(e){continue;}
-if(!eq)continue;
+for(const player of world.getAllPlayers()){
+let equipment;
+try{
+equipment=player.getComponent("minecraft:equippable");
+}catch(e){continue;}
 
-for(const slot of slots){
+if(!equipment)continue;
+
+for(const test of tests){
 let item;
-try{item=eq.getEquipment(slot);}catch(e){continue;}
-if(!item||!item.typeId||!item.typeId.startsWith("wearblocks:"))continue;
+try{
+item=equipment.getEquipment(test.slot);
+}catch(e){continue;}
 
-let id=item.typeId.split(":")[1];
-let key=p.id+":"+id;
-let last=lastPulse.get(key)||0;
+if(!item||item.typeId!==test.id)continue;
 
-if(system.currentTick-last>=100){
-lastPulse.set(key,system.currentTick);
-ability(p,id);
+const key=player.id+test.id;
+const previous=last.get(key)||0;
+
+if(system.currentTick-previous>=100){
+last.set(key,system.currentTick);
+try{
+player.addEffect(test.effect,100,{
+amplifier:0,
+showParticles:false
+});
+player.dimension.spawnParticle(
+"minecraft:basic_smoke_particle",
+{
+x:player.location.x,
+y:player.location.y+1,
+z:player.location.z
+}
+);
+}catch(e){
+console.warn("Wearable ability error: "+e);
+}
 }
 }
 }
 },20);
 
-world.afterEvents.playerSpawn.subscribe(ev=>{
-if(ev.initialSpawn){
-try{ev.player.sendMessage("§dWearable Blocks loaded! Equip a block item for its ability.");}catch(e){}
+world.afterEvents.playerSpawn.subscribe(event=>{
+if(event.initialSpawn){
+event.player.sendMessage("§aWearable Blocks test loaded!");
 }
 });
 `;
@@ -459,25 +180,33 @@ try{ev.player.sendMessage("§dWearable Blocks loaded! Equip a block item for its
 async function build(){
 const status=document.getElementById("status");
 const button=document.getElementById("build");
+
 if(!window.JSZip){
-status.textContent="ZIP library did not load. Check your internet connection and reload.";
+status.textContent="ZIP library failed to load. Check your internet connection.";
 return;
 }
+
 button.disabled=true;
-status.textContent="Creating textures and addon files...";
+status.textContent="Building test addon...";
 
 try{
-const bp=new JSZip(),rp=new JSZip(),outer=new JSZip();
+const bp=new JSZip();
+const rp=new JSZip();
+const outer=new JSZip();
 
-const bpID=uuid(),bpData=uuid(),bpScript=uuid();
-const rpID=uuid(),rpData=uuid();
+const bpID=uuid();
+const bpData=uuid();
+const bpScript=uuid();
+const rpID=uuid();
+const rpData=uuid();
 
 addJSON(bp,"manifest.json",{
 format_version:2,
 header:{
-name:"Wearable Blocks BP",
-description:"Block wearable items and abilities",
-uuid:bpID,version:[1,0,0],
+name:"Wearable Blocks Test BP",
+description:"Test wearable items and abilities",
+uuid:bpID,
+version:[1,0,0],
 min_engine_version:[1,21,60]
 },
 modules:[
@@ -493,96 +222,122 @@ dependencies:[
 addJSON(rp,"manifest.json",{
 format_version:2,
 header:{
-name:"Wearable Blocks RP",
-description:"Textures and wearable models",
-uuid:rpID,version:[1,0,0],
+name:"Wearable Blocks Test RP",
+description:"Wearable textures and models",
+uuid:rpID,
+version:[1,0,0],
 min_engine_version:[1,21,60]
 },
-modules:[{type:"resources",uuid:rpData,version:[1,0,0]}]
+modules:[
+{type:"resources",uuid:rpData,version:[1,0,0]}
+]
 });
 
-bp.file("scripts/main.js",script());
+bp.file("scripts/main.js",makeScript());
 
-let atlas={resource_pack_name:"wearblocks",texture_name:"atlas.items",texture_data:{}};
+let atlas={
+resource_pack_name:"wearblocks",
+texture_name:"atlas.items",
+texture_data:{}
+};
 
-for(const [id,name,slot,color] of blocks){
+for(const item of items){
 
-let texturePath="textures/items/"+id;
-atlas.texture_data["wearblocks_"+id]={textures:texturePath};
+const texturePath="textures/items/"+item.id;
 
-rp.file(texturePath+".png",makeTexture(color,id),{base64:true});
+atlas.texture_data["wearblocks_"+item.id]={
+textures:texturePath
+};
 
-let wearableSlot={
-head:"slot.armor.head",
-chest:"slot.armor.chest",
-legs:"slot.armor.legs",
-feet:"slot.armor.feet",
-hand:"slot.weapon.mainhand"
-}[slot];
+rp.file(
+texturePath+".png",
+texture(item.color,item.id),
+{base64:true}
+);
 
-addJSON(bp,"items/"+id+".json",{
+addJSON(bp,"items/"+item.id+".json",{
 format_version:"1.21.50",
 "minecraft:item":{
 description:{
-identifier:"wearblocks:"+id,
+identifier:"wearblocks:"+item.id,
 menu_category:{category:"equipment"}
 },
 components:{
-"minecraft:icon":{texture:"wearblocks_"+id},
-"minecraft:display_name":{value:name+" Wearable"},
+"minecraft:icon":{
+texture:"wearblocks_"+item.id
+},
+"minecraft:display_name":{
+value:item.name
+},
 "minecraft:max_stack_size":1,
-"minecraft:wearable":{slot:wearableSlot}
+"minecraft:wearable":{
+slot:item.slot
+}
 }
 }
 });
 
-let g=geometry(id,slot);
-addJSON(rp,"models/entity/"+id+".geo.json",g);
+addJSON(
+rp,"models/entity/"+item.id+".geo.json",
+geometry(item)
+);
 
-addJSON(rp,"attachables/"+id+".json",{
+addJSON(rp,"attachables/"+item.id+".json",{
 format_version:"1.10.0",
 "minecraft:attachable":{
 description:{
-identifier:"wearblocks:"+id,
-materials:{default:"entity_alphatest"},
-textures:{default:"textures/items/"+id},
-geometry:{default:"geometry.wearblocks."+id},
-render_controllers:["controller.render.item_default"]
+identifier:"wearblocks:"+item.id,
+materials:{
+default:"entity_alphatest"
+},
+textures:{
+default:texturePath
+},
+geometry:{
+default:"geometry.wearblocks."+item.id
+},
+render_controllers:[
+"controller.render.item_default"
+]
 }
 }
 });
 }
 
 addJSON(rp,"textures/item_texture.json",atlas);
+
 rp.file("texts/languages.json",JSON.stringify(["en_US"]));
-rp.file("texts/en_US.lang",blocks.map(b=>
-"item.wearblocks:"+b[0]+".name="+b[1]+" Wearable"
+rp.file("texts/en_US.lang",items.map(item=>
+"item.wearblocks:"+item.id+".name="+item.name
 ).join("\n"));
 
-const bpBlob=await bp.generateAsync({type:"blob"});
-const rpBlob=await rp.generateAsync({type:"blob"});
+const bpFile=await bp.generateAsync({type:"blob"});
+const rpFile=await rp.generateAsync({type:"blob"});
 
-outer.file("WearableBlocks_BP.mcpack",bpBlob);
-outer.file("WearableBlocks_RP.mcpack",rpBlob);
+outer.file("WearableBlocks_Test_BP.mcpack",bpFile);
+outer.file("WearableBlocks_Test_RP.mcpack",rpFile);
 
-const result=await outer.generateAsync({type:"blob"});
-const url=URL.createObjectURL(result);
+const output=await outer.generateAsync({type:"blob"});
+const url=URL.createObjectURL(output);
+
 const a=document.createElement("a");
 a.href=url;
-a.download="WearableBlocks_39_Items.mcaddon";
+a.download="WearableBlocks_TEST.mcaddon";
 document.body.appendChild(a);
 a.click();
 a.remove();
+
 setTimeout(()=>URL.revokeObjectURL(url),60000);
 
-status.textContent="Addon created! Import it into Minecraft and activate BOTH packs in a test world.";
-}catch(e){
-status.textContent="Build error: "+e.message;
+status.textContent="Test addon generated! Import it into Minecraft and activate BOTH packs.";
+}catch(error){
+status.textContent="BUILD ERROR: "+error.message;
 }
+
 button.disabled=false;
 }
 
-document.getElementById("build").addEventListener("click",build);
+document.getElementById("build").onclick=build;
 </script>
 </body>
 </html>
