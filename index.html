@@ -3,341 +3,228 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wearable Blocks Test Builder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fusion Script Test Builder</title>
+
 <style>
-body{background:#10151d;color:white;font-family:Arial;padding:20px}
-main{max-width:650px;margin:auto}
-.panel{background:#202b38;padding:20px;border-radius:15px}
-button{width:100%;padding:17px;border:0;border-radius:12px;background:#28a86b;color:white;font-size:17px;font-weight:bold}
-#status{white-space:pre-wrap;color:#a8f0bd;margin-top:15px}
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 25px;
+  background: #101820;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  max-width: 650px;
+  margin: 40px auto;
+  padding: 25px;
+  background: #1b2935;
+  border: 1px solid #405465;
+  border-radius: 18px;
+  text-align: center;
+}
+
+h1 {
+  color: #75e99a;
+}
+
+p {
+  line-height: 1.6;
+  color: #d4e0e9;
+}
+
+button {
+  width: 100%;
+  padding: 17px;
+  margin-top: 15px;
+  border: none;
+  border-radius: 12px;
+  background: #55c878;
+  color: #092013;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+#status {
+  margin-top: 20px;
+  color: #9cffb5;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  background: #293541;
+  padding: 15px;
+  border-radius: 10px;
+  margin-top: 20px;
+}
 </style>
 </head>
+
 <body>
-<main>
-<h1>🧱 Wearable Blocks Test</h1>
-<p>Test three custom wearable items in Minecraft Bedrock.</p>
-<div class="panel">
-<button id="build">BUILD TEST MCADDON</button>
-<div id="status">Ready!</div>
+
+<div class="container">
+
+<h1>AI Fusion - Script Test</h1>
+
+<p>
+This add-on tests whether your Minecraft browser version
+can execute Bedrock JavaScript scripts.
+</p>
+
+<button id="downloadButton">
+DOWNLOAD SCRIPT TEST .MCPACK
+</button>
+
+<div id="status">Ready to build.</div>
+
+<div class="note">
+<strong>What should happen?</strong>
+<p>
+When you enter your world, the add-on attempts to display:
+</p>
+<p>
+SCRIPT TEST - JavaScript is running!
+</p>
 </div>
-</main>
+
+<h3>Installation</h3>
+
+<p>1. Download the MCpack.</p>
+<p>2. Import it into your game.</p>
+<p>3. Activate Fusion Script Test under Behavior Packs.</p>
+<p>4. Enter your world again.</p>
+
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
 <script>
-const items=[
-{id:"stone_helmet",name:"Stone Helmet",slot:"slot.armor.head",color:"#858585",ability:"night_vision"},
-{id:"diamond_chestplate",name:"Diamond Chestplate",slot:"slot.armor.chest",color:"#35c9c2",ability:"resistance"},
-{id:"ice_boots",name:"Ice Boots",slot:"slot.armor.feet",color:"#8bdcf5",ability:"jump_boost"}
-];
 
-function uuid(){
-return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{
-let r=Math.random()*16|0;
-return(c==="x"?r:(r&3|8)).toString(16);
-});
-}
+const manifest = {
+  format_version: 2,
 
-function addJSON(zip,path,data){
-zip.file(path,JSON.stringify(data,null,2));
-}
+  header: {
+    name: "Fusion Script Test",
+    description: "Tests Minecraft Bedrock Script API support",
+    uuid: "8b27c640-4a16-4c43-9e21-4caa9d8b2f11",
+    version: [1, 0, 0],
+    min_engine_version: [1, 21, 0]
+  },
 
-function texture(color,id){
-let c=document.createElement("canvas");
-c.width=64;c.height=64;
-let x=c.getContext("2d");
-x.fillStyle=color;
-x.fillRect(0,0,64,64);
+  modules: [
+    {
+      type: "data",
+      uuid: "a126c640-4a16-4c43-9e21-4caa9d8b2f12",
+      version: [1, 0, 0]
+    },
+    {
+      type: "script",
+      language: "javascript",
+      uuid: "b226c640-4a16-4c43-9e21-4caa9d8b2f13",
+      entry: "scripts/main.js",
+      version: [1, 0, 0]
+    }
+  ],
 
-let rgb=color.match(/[a-f\d]{2}/gi).map(v=>parseInt(v,16));
-function shade(n){
-return `rgb(${Math.min(255,Math.max(0,rgb[0]+n))},${Math.min(255,Math.max(0,rgb[1]+n))},${Math.min(255,Math.max(0,rgb[2]+n))})`;
-}
-
-for(let y=0;y<64;y+=8){
-for(let xx=0;xx<64;xx+=8){
-x.fillStyle=shade(((xx*13+y*7)%5)*8-15);
-x.fillRect(xx,y,8,8);
-}}
-
-x.fillStyle="rgba(255,255,255,.3)";
-x.fillRect(0,0,64,3);
-x.fillRect(0,0,3,64);
-x.fillStyle="rgba(0,0,0,.3)";
-x.fillRect(61,0,3,64);
-x.fillRect(0,61,64,3);
-
-if(id==="diamond_chestplate"){
-x.fillStyle="#b9ffff";
-x.fillRect(12,12,40,40);
-x.fillStyle=color;
-x.fillRect(17,17,30,30);
-}
-if(id==="ice_boots"){
-x.fillStyle="#e5ffff";
-x.fillRect(8,10,9,44);
-x.fillRect(26,10,8,44);
-x.fillRect(46,10,9,44);
-}
-
-return c.toDataURL("image/png").split(",")[1];
-}
-
-function geometry(item){
-let cube;
-if(item.id==="stone_helmet"){
-cube={origin:[-4,-8,-4],size:[8,8,8],uv:[0,0]};
-}else if(item.id==="diamond_chestplate"){
-cube={origin:[-4,12,-3],size:[8,12,6],uv:[0,0]};
-}else{
-cube={origin:[-4,0,-4],size:[8,4,8],uv:[0,0]};
-}
-
-return {
-format_version:"1.16.0",
-"minecraft:geometry":[{
-description:{
-identifier:"geometry.wearblocks."+item.id,
-texture_width:64,
-texture_height:64,
-visible_bounds_width:2,
-visible_bounds_height:3,
-visible_bounds_offset:[0,1,0]
-},
-bones:[{
-name:"wearable",
-pivot:[0,0,0],
-binding:"q.item_slot_to_bone_name(context.item_slot)",
-cubes:[cube]
-}]
-}]
+  dependencies: [
+    {
+      module_name: "@minecraft/server",
+      version: "1.14.0"
+    }
+  ]
 };
-}
 
-function makeScript(){
-return `
-import {world,system,EquipmentSlot} from "@minecraft/server";
+const scriptCode = `
+import { world } from "@minecraft/server";
 
-const tests=[
-{ id:"wearblocks:stone_helmet",slot:EquipmentSlot.Head,effect:"night_vision"},
-{ id:"wearblocks:diamond_chestplate",slot:EquipmentSlot.Chest,effect:"resistance"},
-{ id:"wearblocks:ice_boots",slot:EquipmentSlot.Feet,effect:"jump_boost"}
-];
+world.afterEvents.playerSpawn.subscribe((event) => {
 
-const last=new Map();
+  if (event.initialSpawn) {
 
-system.runInterval(()=>{
-for(const player of world.getAllPlayers()){
-let equipment;
-try{
-equipment=player.getComponent("minecraft:equippable");
-}catch(e){continue;}
+    event.player.sendMessage(
+      "§a[SCRIPT TEST] JavaScript is running!"
+    );
 
-if(!equipment)continue;
+  }
 
-for(const test of tests){
-let item;
-try{
-item=equipment.getEquipment(test.slot);
-}catch(e){continue;}
-
-if(!item||item.typeId!==test.id)continue;
-
-const key=player.id+test.id;
-const previous=last.get(key)||0;
-
-if(system.currentTick-previous>=100){
-last.set(key,system.currentTick);
-try{
-player.addEffect(test.effect,100,{
-amplifier:0,
-showParticles:false
-});
-player.dimension.spawnParticle(
-"minecraft:basic_smoke_particle",
-{
-x:player.location.x,
-y:player.location.y+1,
-z:player.location.z
-}
-);
-}catch(e){
-console.warn("Wearable ability error: "+e);
-}
-}
-}
-}
-},20);
-
-world.afterEvents.playerSpawn.subscribe(event=>{
-if(event.initialSpawn){
-event.player.sendMessage("§aWearable Blocks test loaded!");
-}
 });
 `;
+
+async function buildPack() {
+
+  const button = document.getElementById("downloadButton");
+  const status = document.getElementById("status");
+
+  if (typeof JSZip === "undefined") {
+    status.textContent =
+      "ERROR: JSZip did not load. Check your internet connection.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Building your add-on...";
+
+  try {
+
+    const zip = new JSZip();
+
+    zip.file(
+      "manifest.json",
+      JSON.stringify(manifest, null, 2)
+    );
+
+    zip.folder("scripts").file(
+      "main.js",
+      scriptCode
+    );
+
+    const blob = await zip.generateAsync({
+      type: "blob",
+      compression: "DEFLATE"
+    });
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "ScriptTest.mcpack";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 3000);
+
+    status.textContent =
+      "SUCCESS! ScriptTest.mcpack has been generated.";
+
+  } catch (error) {
+
+    status.textContent =
+      "BUILD ERROR: " + error.message;
+
+  }
+
+  button.disabled = false;
 }
 
-async function build(){
-const status=document.getElementById("status");
-const button=document.getElementById("build");
+document
+  .getElementById("downloadButton")
+  .addEventListener("click", buildPack);
 
-if(!window.JSZip){
-status.textContent="ZIP library failed to load. Check your internet connection.";
-return;
-}
-
-button.disabled=true;
-status.textContent="Building test addon...";
-
-try{
-const bp=new JSZip();
-const rp=new JSZip();
-const outer=new JSZip();
-
-const bpID=uuid();
-const bpData=uuid();
-const bpScript=uuid();
-const rpID=uuid();
-const rpData=uuid();
-
-addJSON(bp,"manifest.json",{
-format_version:2,
-header:{
-name:"Wearable Blocks Test BP",
-description:"Test wearable items and abilities",
-uuid:bpID,
-version:[1,0,0],
-min_engine_version:[1,21,60]
-},
-modules:[
-{type:"data",uuid:bpData,version:[1,0,0]},
-{type:"script",language:"javascript",uuid:bpScript,version:[1,0,0],entry:"scripts/main.js"}
-],
-dependencies:[
-{uuid:rpID,version:[1,0,0]},
-{module_name:"@minecraft/server",version:"1.17.0"}
-]
-});
-
-addJSON(rp,"manifest.json",{
-format_version:2,
-header:{
-name:"Wearable Blocks Test RP",
-description:"Wearable textures and models",
-uuid:rpID,
-version:[1,0,0],
-min_engine_version:[1,21,60]
-},
-modules:[
-{type:"resources",uuid:rpData,version:[1,0,0]}
-]
-});
-
-bp.file("scripts/main.js",makeScript());
-
-let atlas={
-resource_pack_name:"wearblocks",
-texture_name:"atlas.items",
-texture_data:{}
-};
-
-for(const item of items){
-
-const texturePath="textures/items/"+item.id;
-
-atlas.texture_data["wearblocks_"+item.id]={
-textures:texturePath
-};
-
-rp.file(
-texturePath+".png",
-texture(item.color,item.id),
-{base64:true}
-);
-
-addJSON(bp,"items/"+item.id+".json",{
-format_version:"1.21.50",
-"minecraft:item":{
-description:{
-identifier:"wearblocks:"+item.id,
-menu_category:{category:"equipment"}
-},
-components:{
-"minecraft:icon":{
-texture:"wearblocks_"+item.id
-},
-"minecraft:display_name":{
-value:item.name
-},
-"minecraft:max_stack_size":1,
-"minecraft:wearable":{
-slot:item.slot
-}
-}
-}
-});
-
-addJSON(
-rp,"models/entity/"+item.id+".geo.json",
-geometry(item)
-);
-
-addJSON(rp,"attachables/"+item.id+".json",{
-format_version:"1.10.0",
-"minecraft:attachable":{
-description:{
-identifier:"wearblocks:"+item.id,
-materials:{
-default:"entity_alphatest"
-},
-textures:{
-default:texturePath
-},
-geometry:{
-default:"geometry.wearblocks."+item.id
-},
-render_controllers:[
-"controller.render.item_default"
-]
-}
-}
-});
-}
-
-addJSON(rp,"textures/item_texture.json",atlas);
-
-rp.file("texts/languages.json",JSON.stringify(["en_US"]));
-rp.file("texts/en_US.lang",items.map(item=>
-"item.wearblocks:"+item.id+".name="+item.name
-).join("\n"));
-
-const bpFile=await bp.generateAsync({type:"blob"});
-const rpFile=await rp.generateAsync({type:"blob"});
-
-outer.file("WearableBlocks_Test_BP.mcpack",bpFile);
-outer.file("WearableBlocks_Test_RP.mcpack",rpFile);
-
-const output=await outer.generateAsync({type:"blob"});
-const url=URL.createObjectURL(output);
-
-const a=document.createElement("a");
-a.href=url;
-a.download="WearableBlocks_TEST.mcaddon";
-document.body.appendChild(a);
-a.click();
-a.remove();
-
-setTimeout(()=>URL.revokeObjectURL(url),60000);
-
-status.textContent="Test addon generated! Import it into Minecraft and activate BOTH packs.";
-}catch(error){
-status.textContent="BUILD ERROR: "+error.message;
-}
-
-button.disabled=false;
-}
-
-document.getElementById("build").onclick=build;
 </script>
+
 </body>
 </html>
