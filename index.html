@@ -3,139 +3,73 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fusion Script Test Builder</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bedrock Dropped Item Test</title>
 <style>
-* {
-  box-sizing: border-box;
-}
-
 body {
-  margin: 0;
-  padding: 25px;
-  background: #101820;
-  color: white;
-  font-family: Arial, sans-serif;
+  background:#101820;
+  color:white;
+  font-family:Arial,sans-serif;
+  text-align:center;
+  padding:25px;
 }
-
-.container {
-  max-width: 650px;
-  margin: 40px auto;
-  padding: 25px;
-  background: #1b2935;
-  border: 1px solid #405465;
-  border-radius: 18px;
-  text-align: center;
+main {
+  max-width:600px;
+  margin:35px auto;
+  padding:25px;
+  background:#1b2935;
+  border-radius:18px;
 }
-
-h1 {
-  color: #75e99a;
-}
-
-p {
-  line-height: 1.6;
-  color: #d4e0e9;
-}
-
 button {
-  width: 100%;
-  padding: 17px;
-  margin-top: 15px;
-  border: none;
-  border-radius: 12px;
-  background: #55c878;
-  color: #092013;
-  font-size: 17px;
-  font-weight: bold;
-  cursor: pointer;
+  width:100%;
+  padding:17px;
+  border:0;
+  border-radius:12px;
+  background:#55c878;
+  font-size:18px;
+  font-weight:bold;
+  cursor:pointer;
 }
-
-button:disabled {
-  opacity: 0.5;
-}
-
-#status {
-  margin-top: 20px;
-  color: #9cffb5;
-  overflow-wrap: anywhere;
-}
-
-.note {
-  background: #293541;
-  padding: 15px;
-  border-radius: 10px;
-  margin-top: 20px;
-}
+#status { color:#9cffb5; }
 </style>
 </head>
-
 <body>
-
-<div class="container">
-
-<h1>AI Fusion - Script Test</h1>
-
-<p>
-This add-on tests whether your Minecraft browser version
-can execute Bedrock JavaScript scripts.
-</p>
-
-<button id="downloadButton">
-DOWNLOAD SCRIPT TEST .MCPACK
-</button>
-
-<div id="status">Ready to build.</div>
-
-<div class="note">
-<strong>What should happen?</strong>
-<p>
-When you enter your world, the add-on attempts to display:
-</p>
-<p>
-SCRIPT TEST - JavaScript is running!
-</p>
-</div>
-
-<h3>Installation</h3>
-
-<p>1. Download the MCpack.</p>
-<p>2. Import it into your game.</p>
-<p>3. Activate Fusion Script Test under Behavior Packs.</p>
-<p>4. Enter your world again.</p>
-
-</div>
+<main>
+<h1>Dropped Item Detection Test</h1>
+<p>This tests whether the game can detect items you drop into the world.</p>
+<button id="download">DOWNLOAD ITEM TEST .MCPACK</button>
+<p id="status">Ready.</p>
+<p>After importing and activating the pack:</p>
+<p>1. Enter your world.</p>
+<p>2. Drop a dirt block or another item.</p>
+<p>3. Watch the chat for the detection message.</p>
+</main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-
 <script>
-
 const manifest = {
   format_version: 2,
-
   header: {
-    name: "Fusion Script Test",
-    description: "Tests Minecraft Bedrock Script API support",
-    uuid: "8b27c640-4a16-4c43-9e21-4caa9d8b2f11",
-    version: [1, 0, 0],
-    min_engine_version: [1, 21, 0]
+    name: "Dropped Item Detection Test",
+    description: "Tests dropped item entity detection",
+    uuid: "8b27c640-4a16-4c43-9e21-4caa9d8b2f21",
+    version: [1,0,0],
+    min_engine_version: [1,21,0]
   },
-
   modules: [
     {
       type: "data",
-      uuid: "a126c640-4a16-4c43-9e21-4caa9d8b2f12",
-      version: [1, 0, 0]
+      uuid: "a126c640-4a16-4c43-9e21-4caa9d8b2f22",
+      version: [1,0,0]
     },
     {
       type: "script",
       language: "javascript",
-      uuid: "b226c640-4a16-4c43-9e21-4caa9d8b2f13",
+      uuid: "b226c640-4a16-4c43-9e21-4caa9d8b2f23",
       entry: "scripts/main.js",
-      version: [1, 0, 0]
+      version: [1,0,0]
     }
   ],
-
   dependencies: [
     {
       module_name: "@minecraft/server",
@@ -144,87 +78,74 @@ const manifest = {
   ]
 };
 
-const scriptCode = `
+const script = `
 import { world } from "@minecraft/server";
 
-world.afterEvents.playerSpawn.subscribe((event) => {
+world.afterEvents.entitySpawn.subscribe((event) => {
+  try {
+    const entity = event.entity;
 
-  if (event.initialSpawn) {
+    if (entity.typeId === "minecraft:item") {
+      const itemComponent =
+        entity.getComponent("minecraft:item");
 
-    event.player.sendMessage(
-      "§a[SCRIPT TEST] JavaScript is running!"
-    );
+      const item = itemComponent?.itemStack;
 
+      const itemName = item
+        ? item.typeId
+        : "Unknown item";
+
+      for (const player of world.getAllPlayers()) {
+        player.sendMessage(
+          "§a[ITEM TEST] Detected dropped item: §f" + itemName
+        );
+      }
+    }
+  } catch (error) {
+    console.warn("Item detection error: " + error);
   }
+});
 
+world.afterEvents.playerSpawn.subscribe((event) => {
+  if (event.initialSpawn) {
+    event.player.sendMessage(
+      "§b[ITEM TEST] Ready! Drop an item to test detection."
+    );
+  }
 });
 `;
 
-async function buildPack() {
-
-  const button = document.getElementById("downloadButton");
+document.getElementById("download").onclick = async () => {
   const status = document.getElementById("status");
 
-  if (typeof JSZip === "undefined") {
-    status.textContent =
-      "ERROR: JSZip did not load. Check your internet connection.";
+  if (!window.JSZip) {
+    status.textContent = "JSZip failed to load. Check your internet.";
     return;
   }
 
-  button.disabled = true;
-  status.textContent = "Building your add-on...";
+  status.textContent = "Building pack...";
 
   try {
-
     const zip = new JSZip();
 
-    zip.file(
-      "manifest.json",
-      JSON.stringify(manifest, null, 2)
-    );
+    zip.file("manifest.json", JSON.stringify(manifest, null, 2));
+    zip.folder("scripts").file("main.js", script);
 
-    zip.folder("scripts").file(
-      "main.js",
-      scriptCode
-    );
-
-    const blob = await zip.generateAsync({
-      type: "blob",
-      compression: "DEFLATE"
-    });
-
+    const blob = await zip.generateAsync({type:"blob"});
     const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
 
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "ScriptTest.mcpack";
+    a.href = url;
+    a.download = "DroppedItemTest.mcpack";
+    a.click();
 
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
 
-    setTimeout(() => {
-      URL.revokeObjectURL(url);
-    }, 3000);
-
-    status.textContent =
-      "SUCCESS! ScriptTest.mcpack has been generated.";
-
+    status.textContent = "Downloaded DroppedItemTest.mcpack!";
   } catch (error) {
-
-    status.textContent =
-      "BUILD ERROR: " + error.message;
-
+    status.textContent = "Build error: " + error.message;
   }
-
-  button.disabled = false;
-}
-
-document
-  .getElementById("downloadButton")
-  .addEventListener("click", buildPack);
-
+};
 </script>
-
 </body>
 </html>
