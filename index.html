@@ -3,69 +3,76 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bedrock Dropped Item Test</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two Item Fusion Test</title>
 <style>
 body {
   background:#101820;
   color:white;
   font-family:Arial,sans-serif;
   text-align:center;
-  padding:25px;
+  padding:20px;
 }
 main {
-  max-width:600px;
-  margin:35px auto;
-  padding:25px;
+  max-width:620px;
+  margin:30px auto;
   background:#1b2935;
+  padding:25px;
   border-radius:18px;
 }
 button {
   width:100%;
   padding:17px;
+  background:#55c878;
   border:0;
   border-radius:12px;
-  background:#55c878;
-  font-size:18px;
+  font-size:17px;
   font-weight:bold;
   cursor:pointer;
 }
-#status { color:#9cffb5; }
+p {line-height:1.6}
+#status {color:#9cffb5}
 </style>
 </head>
 <body>
 <main>
-<h1>Dropped Item Detection Test</h1>
-<p>This tests whether the game can detect items you drop into the world.</p>
-<button id="download">DOWNLOAD ITEM TEST .MCPACK</button>
+<h1>Two Item Fusion Test</h1>
+<p>Detects two different dropped items when they get close together.</p>
+
+<button id="download">DOWNLOAD FUSION TEST .MCPACK</button>
+
 <p id="status">Ready.</p>
-<p>After importing and activating the pack:</p>
-<p>1. Enter your world.</p>
-<p>2. Drop a dirt block or another item.</p>
-<p>3. Watch the chat for the detection message.</p>
+
+<h3>How to test</h3>
+<p>1. Import and activate the pack.</p>
+<p>2. Enter your world.</p>
+<p>3. Drop two different items close together.</p>
+<p>4. Watch the chat for the fusion detection message.</p>
+<p>5. Try moving them apart and bringing them together again.</p>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
 <script>
 const manifest = {
   format_version: 2,
   header: {
-    name: "Dropped Item Detection Test",
-    description: "Tests dropped item entity detection",
-    uuid: "8b27c640-4a16-4c43-9e21-4caa9d8b2f21",
+    name: "Two Item Fusion Test",
+    description: "Tests two dropped item detection",
+    uuid: "8b27c640-4a16-4c43-9e21-4caa9d8b2f31",
     version: [1,0,0],
     min_engine_version: [1,21,0]
   },
   modules: [
     {
       type: "data",
-      uuid: "a126c640-4a16-4c43-9e21-4caa9d8b2f22",
+      uuid: "a126c640-4a16-4c43-9e21-4caa9d8b2f32",
       version: [1,0,0]
     },
     {
       type: "script",
       language: "javascript",
-      uuid: "b226c640-4a16-4c43-9e21-4caa9d8b2f23",
+      uuid: "b226c640-4a16-4c43-9e21-4caa9d8b2f33",
       entry: "scripts/main.js",
       version: [1,0,0]
     }
@@ -79,37 +86,86 @@ const manifest = {
 };
 
 const script = `
-import { world } from "@minecraft/server";
+import { world, system } from "@minecraft/server";
 
-world.afterEvents.entitySpawn.subscribe((event) => {
+const reportedPairs = new Set();
+
+function getItemName(entity) {
   try {
-    const entity = event.entity;
-
-    if (entity.typeId === "minecraft:item") {
-      const itemComponent =
-        entity.getComponent("minecraft:item");
-
-      const item = itemComponent?.itemStack;
-
-      const itemName = item
-        ? item.typeId
-        : "Unknown item";
-
-      for (const player of world.getAllPlayers()) {
-        player.sendMessage(
-          "§a[ITEM TEST] Detected dropped item: §f" + itemName
-        );
-      }
-    }
-  } catch (error) {
-    console.warn("Item detection error: " + error);
+    return entity.getComponent("minecraft:item")
+      ?.itemStack?.typeId ?? "unknown";
+  } catch {
+    return "unknown";
   }
-});
+}
+
+function distance(a, b) {
+  const dx = a.location.x - b.location.x;
+  const dy = a.location.y - b.location.y;
+  const dz = a.location.z - b.location.z;
+  return Math.sqrt(dx*dx + dy*dy + dz*dz);
+}
+
+system.runInterval(() => {
+  const players = world.getAllPlayers();
+
+  for (const player of players) {
+    try {
+      const items = player.dimension.getEntities({
+        type: "minecraft:item",
+        location: player.location,
+        maxDistance: 32
+      });
+
+      for (let i = 0; i < items.length; i++) {
+        for (let j = i + 1; j < items.length; j++) {
+          const first = items[i];
+          const second = items[j];
+
+          if (!first.isValid || !second.isValid) continue;
+
+          const firstName = getItemName(first);
+          const secondName = getItemName(second);
+
+          if (firstName === secondName) continue;
+
+          const pairKey = [first.id, second.id].sort().join("|");
+
+          if (distance(first, second) <= 0.55) {
+            if (!reportedPairs.has(pairKey)) {
+              reportedPairs.add(pairKey);
+
+              player.sendMessage(
+                "§a[FUSION TEST] TWO ITEMS DETECTED!"
+              );
+
+              player.sendMessage(
+                "§eItem A: §f" + firstName
+              );
+
+              player.sendMessage(
+                "§bItem B: §f" + secondName
+              );
+
+              player.sendMessage(
+                "§dReady for fusion!"
+              );
+            }
+          } else {
+            reportedPairs.delete(pairKey);
+          }
+        }
+      }
+    } catch (error) {
+      console.warn("Fusion detection error: " + error);
+    }
+  }
+}, 5);
 
 world.afterEvents.playerSpawn.subscribe((event) => {
   if (event.initialSpawn) {
     event.player.sendMessage(
-      "§b[ITEM TEST] Ready! Drop an item to test detection."
+      "§a[FUSION TEST] Drop two different items close together!"
     );
   }
 });
@@ -119,7 +175,7 @@ document.getElementById("download").onclick = async () => {
   const status = document.getElementById("status");
 
   if (!window.JSZip) {
-    status.textContent = "JSZip failed to load. Check your internet.";
+    status.textContent = "JSZip failed to load.";
     return;
   }
 
@@ -133,17 +189,17 @@ document.getElementById("download").onclick = async () => {
 
     const blob = await zip.generateAsync({type:"blob"});
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
+    const link = document.createElement("a");
 
-    a.href = url;
-    a.download = "DroppedItemTest.mcpack";
-    a.click();
+    link.href = url;
+    link.download = "TwoItemFusionTest.mcpack";
+    link.click();
 
     setTimeout(() => URL.revokeObjectURL(url), 3000);
 
-    status.textContent = "Downloaded DroppedItemTest.mcpack!";
+    status.textContent = "TwoItemFusionTest.mcpack downloaded!";
   } catch (error) {
-    status.textContent = "Build error: " + error.message;
+    status.textContent = "ERROR: " + error.message;
   }
 };
 </script>
