@@ -32,6 +32,7 @@ button {
   font-weight:bold;
   cursor:pointer;
 }
+button:disabled {opacity:.5}
 #status {
   white-space:pre-wrap;
   margin-top:15px;
@@ -45,20 +46,20 @@ li {margin:9px 0}
 <h1>⚗ AI Fusion Lab</h1>
 
 <p>
-Combine dropped Minecraft items using a Lodestone fusion station.
-The fusion brain analyzes the two item IDs and creates a custom-named
-artifact with a special ability.
+Combine any two dropped Minecraft items. The fusion analyzer
+examines their item IDs and available components, combines
+their traits, and creates an artifact with multiple abilities.
 </p>
 
 <h3>How to test</h3>
 <ol>
-<li>Build the add-on below.</li>
-<li>Import the downloaded MCADDON into Minecraft.</li>
-<li>Activate both the Behavior Pack and Resource Pack.</li>
-<li>Enter a world and place a new Lodestone.</li>
-<li>Drop two different items near the Lodestone.</li>
-<li>Watch the items move toward the center and fuse.</li>
-<li>Hold the resulting artifact to use its ability.</li>
+<li>Build and import the MCADDON.</li>
+<li>Activate BOTH packs in your world.</li>
+<li>Place a NEW Lodestone.</li>
+<li>Drop two items near it. They can be the same item.</li>
+<li>Watch them move toward the fusion station.</li>
+<li>Pick up the new artifact and hold it for its passive effects.</li>
+<li>Use the artifact for its temporary power boost.</li>
 </ol>
 
 <button id="build">BUILD AI FUSION ADD-ON</button>
@@ -66,35 +67,35 @@ artifact with a special ability.
 </main>
 
 <script>
-const statusBox=document.getElementById("status");
-const status=t=>statusBox.textContent=t;
+const statusBox = document.getElementById("status");
+const status = t => statusBox.textContent = t;
 
-const artifacts=[
-  ["storm_core","Storm Core","speed"],
-  ["grove_core","Grove Core","jump_boost"],
-  ["ember_core","Ember Core","fire_resistance"],
-  ["void_core","Void Core","night_vision"],
-  ["tide_core","Tide Core","water_breathing"],
-  ["heart_core","Heart Core","regeneration"],
-  ["iron_core","Iron Core","resistance"],
-  ["prism_core","Prism Core","slow_falling"]
+const artifacts = [
+  ["storm_core","Storm Core"],
+  ["grove_core","Grove Core"],
+  ["ember_core","Ember Core"],
+  ["void_core","Void Core"],
+  ["tide_core","Tide Core"],
+  ["heart_core","Heart Core"],
+  ["iron_core","Iron Core"],
+  ["prism_core","Prism Core"]
 ];
 
-function uuid(){
+function uuid() {
   return crypto.randomUUID();
 }
 
-function hash(text){
-  let h=2166136261;
-  for(let i=0;i<text.length;i++){
-    h^=text.charCodeAt(i);
-    h=Math.imul(h,16777619);
+function hash(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
   }
-  return h>>>0;
+  return h >>> 0;
 }
 
-function texture(index){
-  const colors=[
+function texture(index) {
+  const colors = [
     ["#173c55","#39a9dc","#b9f5ff"],
     ["#254b2b","#58b85d","#c4ff91"],
     ["#542c18","#c66a31","#ffbd55"],
@@ -105,22 +106,22 @@ function texture(index){
     ["#4a431e","#b5a53c","#f3df76"]
   ][index];
 
-  const c=document.createElement("canvas");
-  c.width=64;
-  c.height=64;
-  const x=c.getContext("2d");
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const x = c.getContext("2d");
 
-  const rows=[18,26,34,42,46,42,34,26,18];
+  const rows = [18,26,34,42,46,42,34,26,18];
 
-  rows.forEach((w,i)=>{
-    const y=7+i*5;
-    x.fillStyle=colors[0];
+  rows.forEach((w,i) => {
+    const y = 7 + i * 5;
+    x.fillStyle = colors[0];
     x.fillRect(32-w/2,y,w,5);
-    x.fillStyle=colors[1];
+    x.fillStyle = colors[1];
     x.fillRect(32-w/2+3,y+1,w-6,3);
   });
 
-  x.fillStyle=colors[2];
+  x.fillStyle = colors[2];
   x.fillRect(21,17,9,9);
   x.fillRect(18,29,5,6);
   x.fillRect(34,25,8,8);
@@ -130,17 +131,18 @@ function texture(index){
   return c.toDataURL("image/png");
 }
 
-async function pngBytes(data){
+async function pngBytes(data) {
   return await (await fetch(data)).arrayBuffer();
 }
 
-function makeScript(){
+function makeScript() {
 return `
 import { world, system, ItemStack } from "@minecraft/server";
 
-const stations=new Map();
+const stations = new Map();
+const cooldowns = new Map();
 
-const artifacts=[
+const artifacts = [
  "fusion:storm_core",
  "fusion:grove_core",
  "fusion:ember_core",
@@ -151,329 +153,621 @@ const artifacts=[
  "fusion:prism_core"
 ];
 
-const abilities={
- "fusion:storm_core":"speed",
- "fusion:grove_core":"jump_boost",
- "fusion:ember_core":"fire_resistance",
- "fusion:void_core":"night_vision",
- "fusion:tide_core":"water_breathing",
- "fusion:heart_core":"regeneration",
- "fusion:iron_core":"resistance",
- "fusion:prism_core":"slow_falling"
+const adjectives = [
+ "Ancient","Quantum","Wild","Crystal","Solar",
+ "Lunar","Echo","Mystic","Forgotten","Aether",
+ "Primal","Celestial","Unstable","Eternal"
+];
+
+const nouns = [
+ "Engine","Heart","Catalyst","Relic","Core",
+ "Spark","Seed","Fragment","Prism","Artifact",
+ "Fusion","Generator","Essence","Creation"
+];
+
+/*
+ * Each trait contributes one or more effects.
+ * The analyzer can combine traits from BOTH ingredients.
+ */
+const traitEffects = {
+ fire: ["fire_resistance","speed"],
+ water: ["water_breathing","dolphins_grace"],
+ wind: ["slow_falling","jump_boost"],
+ earth: ["resistance","haste"],
+ nature: ["regeneration","jump_boost"],
+ life: ["regeneration","absorption"],
+ magic: ["night_vision","strength"],
+ metal: ["resistance","haste"],
+ ice: ["resistance","slow_falling"],
+ slime: ["jump_boost","slow_falling"],
+ light: ["night_vision","speed"],
+ mobility: ["speed","jump_boost"],
+ mining: ["haste","resistance"],
+ armor: ["resistance","absorption"],
+ food: ["regeneration","absorption"],
+ arcane: ["night_vision","haste"],
+ projectile: ["speed","jump_boost"],
+ explosive: ["fire_resistance","strength"],
+ aquatic: ["water_breathing","dolphins_grace"],
+ animal: ["speed","regeneration"],
+ plant: ["regeneration","jump_boost"],
+ treasure: ["luck","night_vision"]
 };
 
-const adjectives=[
- "Ancient","Quantum","Wild","Crystal","Solar",
- "Lunar","Echo","Mystic","Forgotten","Aether"
-];
+/*
+ * Broad ID analysis.
+ * Unknown items receive the arcane trait, so they
+ * can still participate in a fusion.
+ */
+function analyzeId(typeId) {
+ const id = String(typeId || "").toLowerCase();
+ const traits = new Set();
 
-const nouns=[
- "Engine","Heart","Catalyst","Relic","Core",
- "Spark","Seed","Fragment","Prism","Artifact"
-];
+ const rules = [
+  ["fire",/blaze|magma|lava|fire|flame|torch|campfire|furnace|flint_and_steel/],
+  ["water",/water|kelp|seagrass|prismarine|conduit|sponge|turtle|nautilus/],
+  ["wind",/wind|breeze|feather|elytra|phantom|air/],
+  ["earth",/stone|dirt|deepslate|granite|andesite|diorite|cobble|bedrock|gravel|sand|clay/],
+  ["nature",/sapling|leaves|flower|moss|vine|grass|mushroom|azalea|root|lily/],
+  ["life",/totem|heart|golden_apple|enchanted_golden_apple|honey|melon/],
+  ["magic",/ender|dragon|amethyst|echo|sculk|nether_star|enchant|experience|totem/],
+  ["metal",/iron|gold|copper|diamond|netherite|chain|anvil|ingot|nugget/],
+  ["ice",/ice|snow|powder_snow|frost|packed_ice/],
+  ["slime",/slime|honey|bouncy/],
+  ["light",/glow|lantern|torch|sea_lantern|shroomlight|glowstone/],
+  ["mobility",/elytra|saddle|minecart|boat|rail|horse|rocket|firework/],
+  ["mining",/pickaxe|shovel|axe|hoe|ore|raw_|drill/],
+  ["armor",/helmet|chestplate|leggings|boots|shield/],
+  ["food",/apple|bread|carrot|potato|beetroot|stew|soup|cookie|cake|fish|meat|food|berry/],
+  ["projectile",/arrow|bow|crossbow|snowball|egg|trident|pearl|charge/],
+  ["explosive",/tnt|creeper|firework|charge/],
+  ["aquatic",/fish|squid|dolphin|turtle|coral|bucket/],
+  ["animal",/spawn_egg|wheat|bone|lead|saddle|rabbit|wolf|cat|horse/],
+  ["plant",/seed|sapling|flower|leaves|cactus|bamboo|sugar_cane|wheat/],
+  ["treasure",/emerald|gold|diamond|ancient_debris|chest|heart_of_the_sea/]
+ ];
 
-function hash(s){
- let h=2166136261;
- for(let i=0;i<s.length;i++){
-  h^=s.charCodeAt(i);
-  h=Math.imul(h,16777619);
+ for (const [trait,pattern] of rules) {
+  if (pattern.test(id)) traits.add(trait);
  }
- return h>>>0;
+
+ if (traits.size === 0) traits.add("arcane");
+
+ return [...traits];
 }
 
-function getItem(entity){
- try{
+/*
+ * Analyze actual available item components too.
+ * Different Minecraft items expose different components.
+ */
+function analyzeComponents(stack) {
+ const traits = new Set();
+
+ try {
+  const components = stack.getComponents();
+
+  for (const component of components) {
+   const id = String(component.typeId || "").toLowerCase();
+
+   if (id.includes("food")) traits.add("food");
+   if (id.includes("durability")) traits.add("metal");
+   if (id.includes("digger")) traits.add("mining");
+   if (id.includes("wearable")) traits.add("armor");
+   if (id.includes("projectile")) traits.add("projectile");
+   if (id.includes("throwable")) traits.add("projectile");
+   if (id.includes("enchantable")) traits.add("magic");
+   if (id.includes("record")) traits.add("magic");
+  }
+ } catch (e) {
+  // Some items do not expose additional components.
+ }
+
+ return [...traits];
+}
+
+function analyzeItem(stack) {
+ const idTraits = analyzeId(stack.typeId);
+ const componentTraits = analyzeComponents(stack);
+
+ const combined = new Set([
+  ...idTraits,
+  ...componentTraits
+ ]);
+
+ return {
+  id: stack.typeId,
+  traits: [...combined]
+ };
+}
+
+/*
+ * This is the actual fusion brain:
+ * it combines the traits from both analyzed ingredients,
+ * then combines all effects contributed by those traits.
+ */
+function getResult(stackA, stackB) {
+ const analysisA = analyzeItem(stackA);
+ const analysisB = analyzeItem(stackB);
+
+ const allTraits = [
+  ...new Set([
+   ...analysisA.traits,
+   ...analysisB.traits
+  ])
+ ];
+
+ let effects = [];
+
+ for (const trait of allTraits) {
+  const contributed = traitEffects[trait] || [];
+  effects.push(...contributed);
+ }
+
+ effects = [...new Set(effects)];
+
+ // Keep the result manageable, but preserve contributions
+ // from both ingredient trait lists.
+ if (effects.length > 5) {
+  effects = effects.slice(0,5);
+ }
+
+ if (effects.length === 0) {
+  effects = ["speed","night_vision"];
+ }
+
+ const sortedIds = [
+  analysisA.id,
+  analysisB.id
+ ].sort();
+
+ const seed = hash(
+  sortedIds.join("+") + "|" + allTraits.sort().join("|")
+ );
+
+ const artifact = artifacts[seed % artifacts.length];
+
+ const name =
+  adjectives[seed % adjectives.length] + " " +
+  nouns[(seed >>> 4) % nouns.length];
+
+ return {
+  artifact,
+  name,
+  effects,
+  traits: allTraits,
+  ingredientA: analysisA,
+  ingredientB: analysisB
+ };
+}
+
+function makeArtifact(result) {
+ const stack = new ItemStack(result.artifact,1);
+
+ stack.nameTag = result.name;
+
+ const lore = [
+  "§aAI FUSION CREATION",
+  "§7Ingredient A: " + result.ingredientA.id,
+  "§7Ingredient B: " + result.ingredientB.id,
+  "§bCombined traits: " + result.traits.join(", "),
+  "§eAbilities: " + result.effects.join(", "),
+  "FUSION_ABILITIES=" + result.effects.join(",")
+ ];
+
+ stack.setLore(lore);
+
+ return stack;
+}
+
+function getItem(entity) {
+ try {
   return entity.getComponent("minecraft:item")?.itemStack;
- }catch(e){
+ } catch (e) {
   return undefined;
  }
 }
 
-function getResult(a,b){
- const ids=[a.typeId,b.typeId].sort();
- const seed=hash(ids[0]+"+"+ids[1]);
- const artifact=artifacts[seed%artifacts.length];
-
- const name=
-  adjectives[seed%adjectives.length]+" "+
-  nouns[(seed>>>4)%nouns.length];
-
- return {artifact,name,ids};
-}
-
-function fuse(a,b,dimension,location){
- const result=getResult(a,b);
- const stack=new ItemStack(result.artifact,1);
-
- try{
-  stack.nameTag=result.name;
-  stack.setLore([
-   "AI FUSION ARTIFACT",
-   "Ingredient A: "+result.ids[0],
-   "Ingredient B: "+result.ids[1],
-   "Ability: "+abilities[result.artifact],
-   "Procedural fusion result"
-  ]);
- }catch(e){}
-
- dimension.spawnItem(stack,location);
-
- try{
-  dimension.spawnParticle("minecraft:totem_particle",location);
-  dimension.playSound("random.orb",location);
- }catch(e){}
-
- return result.name;
-}
-
-function distance(a,b){
- const x=a.x-b.x;
- const y=a.y-b.y;
- const z=a.z-b.z;
+function distance(a,b) {
+ const x = a.x-b.x;
+ const y = a.y-b.y;
+ const z = a.z-b.z;
  return Math.sqrt(x*x+y*y+z*z);
 }
 
-function moveToward(entity,target){
- const p=entity.location;
- const dx=target.x-p.x;
- const dy=target.y-p.y;
- const dz=target.z-p.z;
- const d=Math.sqrt(dx*dx+dy*dy+dz*dz);
+function moveToward(entity,target) {
+ const p = entity.location;
 
- if(d<0.65)return true;
+ const dx = target.x-p.x;
+ const dy = target.y-p.y;
+ const dz = target.z-p.z;
 
- const step=Math.min(0.28,d);
- try{
+ const d = Math.sqrt(dx*dx+dy*dy+dz*dz);
+
+ if (d < 0.65) return true;
+
+ const step = Math.min(0.28,d);
+
+ try {
   entity.teleport({
    x:p.x+(dx/d)*step,
    y:p.y+(dy/d)*step,
    z:p.z+(dz/d)*step
   });
- }catch(e){}
+ } catch (e) {}
 
  return false;
 }
 
-function scanStation(station){
- const dimension=station.dimension;
- const center=station.center;
+function fuse(stackA,stackB,dimension,target) {
+ const result = getResult(stackA,stackB);
+ const output = makeArtifact(result);
 
- const items=dimension.getEntities({
+ dimension.spawnItem(output,target);
+
+ try {
+  dimension.spawnParticle("minecraft:totem_particle",target);
+  dimension.playSound("random.orb",target);
+ } catch (e) {}
+
+ console.warn(
+  "[AI FUSION] " + result.name +
+  " | " + result.effects.join(", ")
+ );
+
+ world.sendMessage(
+  "§a[AI FUSION] §fCreated " + result.name +
+  " §7with " + result.effects.length + " abilities!"
+ );
+
+ return result;
+}
+
+function scanStation(station) {
+ const dimension = station.dimension;
+ const center = station.center;
+
+ const items = dimension.getEntities({
   type:"minecraft:item",
   location:center,
   maxDistance:4.5
  });
 
- const valid=items.filter(e=>{
-  const stack=getItem(e);
-  return stack && !artifacts.includes(stack.typeId);
+ const valid = items.filter(entity => {
+  const stack = getItem(entity);
+
+  if (!stack) return false;
+
+  // Prevent the output from immediately fusing with itself.
+  if (artifacts.includes(stack.typeId)) return false;
+
+  return true;
  });
 
- if(valid.length<2)return;
+ if (valid.length < 2) return;
 
- const first=valid[0];
- const firstStack=getItem(first);
+ // Same-item combinations are allowed.
+ const first = valid[0];
+ const second = valid[1];
 
- const second=valid.find(e=>{
-  const stack=getItem(e);
-  return e.id!==first.id &&
-   stack &&
-   stack.typeId!==firstStack.typeId;
- });
+ const firstStack = getItem(first);
+ const secondStack = getItem(second);
 
- if(!second)return;
+ if (!firstStack || !secondStack) return;
 
- const secondStack=getItem(second);
- if(!secondStack)return;
-
- const a=first.location;
- const b=second.location;
-
- const midpoint={
-  x:(a.x+b.x)/2,
-  y:(a.y+b.y)/2,
-  z:(a.z+b.z)/2
- };
-
- const target={
+ const target = {
   x:center.x,
   y:center.y+0.4,
   z:center.z
  };
 
- const firstDone=moveToward(first,target);
- const secondDone=moveToward(second,target);
+ const firstDone = moveToward(first,target);
+ const secondDone = moveToward(second,target);
 
- if(!firstDone || !secondDone)return;
+ if (!firstDone || !secondDone) return;
 
- try{
+ try {
   first.remove();
   second.remove();
- }catch(e){
+ } catch (e) {
+  console.warn("[AI FUSION] Could not consume both ingredients.");
   return;
  }
 
- try{
-  const name=fuse(firstStack,secondStack,dimension,target);
-  console.warn("[AI FUSION] Created "+name);
- }catch(e){
-  console.warn("[AI FUSION] Error: "+e);
+ try {
+  fuse(firstStack,secondStack,dimension,target);
+ } catch (e) {
+  console.warn("[AI FUSION] Fusion error: " + e);
  }
 }
 
-world.afterEvents.playerPlaceBlock.subscribe(ev=>{
- try{
-  if(ev.block.typeId!=="minecraft:lodestone")return;
+/*
+ * Activate stations when a player places a Lodestone.
+ */
+world.afterEvents.playerPlaceBlock.subscribe(ev => {
+ try {
+  if (ev.block.typeId !== "minecraft:lodestone") return;
 
-  const p=ev.block.location;
-  const key=ev.dimension.id+":"+p.x+","+p.y+","+p.z;
+  const p = ev.block.location;
+  const key =
+   ev.dimension.id + ":" +
+   p.x + "," + p.y + "," + p.z;
 
   stations.set(key,{
    dimension:ev.dimension,
    block:{x:p.x,y:p.y,z:p.z},
-   center:{x:p.x+0.5,y:p.y+0.5,z:p.z+0.5}
+   center:{
+    x:p.x+0.5,
+    y:p.y+0.5,
+    z:p.z+0.5
+   }
   });
 
   ev.player.sendMessage(
-   "§a[AI FUSION] Station activated! Drop two different items nearby."
+   "§a[AI FUSION] Station activated! Drop two items nearby."
   );
- }catch(e){
-  console.warn("[AI FUSION] Station error: "+e);
+ } catch (e) {
+  console.warn("[AI FUSION] Station setup error: " + e);
  }
 });
 
-system.runInterval(()=>{
- for(const [key,station] of stations){
-  try{
-   const block=station.dimension.getBlock(station.block);
+/*
+ * Scan stations and pull items toward their centers.
+ */
+system.runInterval(() => {
+ for (const [key,station] of stations) {
+  try {
+   const block = station.dimension.getBlock(station.block);
 
-   if(!block || block.typeId!=="minecraft:lodestone"){
+   if (!block || block.typeId !== "minecraft:lodestone") {
     stations.delete(key);
     continue;
    }
 
    scanStation(station);
-  }catch(e){}
- }
-
- for(const dimensionName of ["overworld","nether","the_end"]){
-  let dimension;
-  try{
-   dimension=world.getDimension(dimensionName);
-  }catch(e){continue;}
-
-  for(const player of dimension.getPlayers()){
-   try{
-    const inventory=player.getComponent("minecraft:inventory");
-    const container=inventory?.container;
-    if(!container)continue;
-
-    const held=container.getItem(player.selectedSlotIndex);
-    if(!held)continue;
-
-    const effect=abilities[held.typeId];
-    if(effect){
-     player.addEffect(effect,50,{
-      amplifier:1,
-      showParticles:false
-     });
-    }
-   }catch(e){}
+  } catch (e) {
+   console.warn("[AI FUSION] Station scan error: " + e);
   }
  }
-},5);
+},2);
 
-world.sendMessage(
- "§a[AI FUSION] Fusion brain online! Place a Lodestone to begin."
-);
+/*
+ * Read the ability list stored in the artifact's lore.
+ */
+function readAbilities(stack) {
+ try {
+  const lore = stack.getLore();
+
+  for (const line of lore) {
+   if (line.startsWith("FUSION_ABILITIES=")) {
+    return line
+     .substring("FUSION_ABILITIES=".length)
+     .split(",")
+     .filter(Boolean);
+   }
+  }
+ } catch (e) {}
+
+ return [];
+}
+
+/*
+ * Passive powers: holding a fusion artifact applies
+ * the combined effects.
+ */
+system.runInterval(() => {
+ for (const dimensionName of [
+  "overworld",
+  "nether",
+  "the_end"
+ ]) {
+  let dimension;
+
+  try {
+   dimension = world.getDimension(dimensionName);
+  } catch (e) {
+   continue;
+  }
+
+  for (const player of dimension.getPlayers()) {
+   try {
+    const inventory =
+     player.getComponent("minecraft:inventory");
+
+    const container = inventory?.container;
+    if (!container) continue;
+
+    const held = container.getItem(player.selectedSlotIndex);
+    if (!held) continue;
+
+    if (!artifacts.includes(held.typeId)) continue;
+
+    const effects = readAbilities(held);
+
+    for (const effect of effects) {
+     try {
+      player.addEffect(effect,40,{
+       amplifier:0,
+       showParticles:false
+      });
+     } catch (e) {}
+    }
+   } catch (e) {}
+  }
+ }
+},10);
+
+/*
+ * Active power: using an artifact gives a stronger
+ * temporary version of its combined abilities.
+ */
+world.afterEvents.itemUse.subscribe(ev => {
+ try {
+  const stack = ev.itemStack;
+  const player = ev.source;
+
+  if (!stack || !artifacts.includes(stack.typeId)) return;
+
+  const effects = readAbilities(stack);
+  if (effects.length === 0) return;
+
+  const key = player.id;
+  const now = system.currentTick;
+  const lastUse = cooldowns.get(key) || 0;
+
+  if (now-lastUse < 80) {
+   player.sendMessage("§cFusion power is recharging!");
+   return;
+  }
+
+  cooldowns.set(key,now);
+
+  for (const effect of effects) {
+   try {
+    player.addEffect(effect,160,{
+     amplifier:1,
+     showParticles:true
+    });
+   } catch (e) {}
+  }
+
+  try {
+   player.dimension.spawnParticle(
+    "minecraft:totem_particle",
+    player.location
+   );
+
+   player.dimension.playSound(
+    "random.orb",
+    player.location
+   );
+  } catch (e) {}
+
+  player.sendMessage(
+   "§d[AI FUSION] Combined abilities activated!"
+  );
+ } catch (e) {
+  console.warn("[AI FUSION] Ability activation error: " + e);
+ }
+});
+
+system.run(() => {
+ world.sendMessage(
+  "§a[AI FUSION] Fusion analyzer online! Place a NEW Lodestone."
+ );
+});
 `;
 }
 
-async function build(){
- const button=document.getElementById("build");
- button.disabled=true;
+async function build() {
+ const button = document.getElementById("build");
+ button.disabled = true;
 
- try{
+ try {
   status("Building AI Fusion Lab...");
 
-  if(!window.JSZip){
+  if (!window.JSZip) {
    throw new Error("JSZip did not load. Reload the page.");
   }
 
-  const bp=new JSZip();
-  const rp=new JSZip();
-  const outer=new JSZip();
+  const bp = new JSZip();
+  const rp = new JSZip();
+  const outer = new JSZip();
 
-  const bpHeader=uuid();
-  const bpData=uuid();
-  const bpScript=uuid();
-  const rpHeader=uuid();
-  const rpModule=uuid();
+  const bpHeader = uuid();
+  const bpData = uuid();
+  const bpScript = uuid();
+  const rpHeader = uuid();
+  const rpModule = uuid();
 
-  const manifestBP={
+  const manifestBP = {
    format_version:2,
    header:{
     name:"AI Fusion Lab - Behavior",
-    description:"Procedural item fusion and artifact abilities.",
+    description:"Procedural ingredient analysis and combined abilities.",
     uuid:bpHeader,
-    version:[1,0,0],
-    min_engine_version:[1,21,80]
+    version:[1,1,0],
+    min_engine_version:[1,26,0]
    },
    modules:[
-    {type:"data",uuid:bpData,version:[1,0,0]},
+    {
+     type:"data",
+     uuid:bpData,
+     version:[1,1,0]
+    },
     {
      type:"script",
      language:"javascript",
      uuid:bpScript,
-     version:[1,0,0],
+     version:[1,1,0],
      entry:"scripts/main.js"
     }
    ],
    dependencies:[
-    {uuid:rpHeader,version:[1,0,0]},
-    {module_name:"@minecraft/server",version:"1.14.0"}
+    {
+     uuid:rpHeader,
+     version:[1,1,0]
+    },
+    {
+     module_name:"@minecraft/server",
+     version:"2.11.0"
+    }
    ]
   };
 
-  const manifestRP={
+  const manifestRP = {
    format_version:2,
    header:{
     name:"AI Fusion Lab - Resources",
     description:"Custom fusion artifact textures.",
     uuid:rpHeader,
-    version:[1,0,0],
-    min_engine_version:[1,21,80]
+    version:[1,1,0],
+    min_engine_version:[1,26,0]
    },
    modules:[
-    {type:"resources",uuid:rpModule,version:[1,0,0]}
+    {
+     type:"resources",
+     uuid:rpModule,
+     version:[1,1,0]
+    }
    ]
   };
 
-  bp.file("manifest.json",JSON.stringify(manifestBP,null,2));
+  bp.file(
+   "manifest.json",
+   JSON.stringify(manifestBP,null,2)
+  );
+
   bp.file("scripts/main.js",makeScript());
 
-  const atlas={resource_pack_name:"AI Fusion Lab",texture_name:"atlas.items",texture_data:{}};
+  const atlas = {
+   resource_pack_name:"AI Fusion Lab",
+   texture_name:"atlas.items",
+   texture_data:{}
+  };
 
-  for(let i=0;i<artifacts.length;i++){
-   const [id,name]=artifacts[i];
+  for (let i=0;i<artifacts.length;i++) {
+   const [id,name] = artifacts[i];
 
-   bp.file("items/"+id+".json",JSON.stringify({
-    format_version:"1.21.80",
-    "minecraft:item":{
-     description:{
-      identifier:"fusion:"+id,
-      menu_category:{category:"equipment"}
-     },
-     components:{
-      "minecraft:icon":id,
-      "minecraft:display_name":{value:name},
-      "minecraft:max_stack_size":1,
-      "minecraft:hand_equipped":true
+   bp.file(
+    "items/"+id+".json",
+    JSON.stringify({
+     format_version:"1.21.80",
+     "minecraft:item":{
+      description:{
+       identifier:"fusion:"+id,
+       menu_category:{category:"equipment"}
+      },
+      components:{
+       "minecraft:icon":id,
+       "minecraft:display_name":{value:name},
+       "minecraft:max_stack_size":1,
+       "minecraft:hand_equipped":true
+      }
      }
-    }
-   },null,2));
+    },null,2)
+   );
 
-   atlas.texture_data[id]={
+   atlas.texture_data[id] = {
     textures:"textures/items/"+id
    };
 
@@ -483,36 +777,74 @@ async function build(){
    );
   }
 
-  rp.file("manifest.json",JSON.stringify(manifestRP,null,2));
-  rp.file("textures/item_texture.json",JSON.stringify(atlas,null,2));
-  rp.file("texts/languages.json",JSON.stringify(["en_US"]));
+  rp.file(
+   "manifest.json",
+   JSON.stringify(manifestRP,null,2)
+  );
 
-  const bpBlob=await bp.generateAsync({type:"uint8array"});
-  const rpBlob=await rp.generateAsync({type:"uint8array"});
+  rp.file(
+   "textures/item_texture.json",
+   JSON.stringify(atlas,null,2)
+  );
+
+  rp.file(
+   "texts/languages.json",
+   JSON.stringify(["en_US"])
+  );
+
+  rp.file(
+   "texts/en_US.lang",
+   "item.fusion:storm_core.name=Storm Core\\n" +
+   "item.fusion:grove_core.name=Grove Core\\n" +
+   "item.fusion:ember_core.name=Ember Core\\n" +
+   "item.fusion:void_core.name=Void Core\\n" +
+   "item.fusion:tide_core.name=Tide Core\\n" +
+   "item.fusion:heart_core.name=Heart Core\\n" +
+   "item.fusion:iron_core.name=Iron Core\\n" +
+   "item.fusion:prism_core.name=Prism Core\\n"
+  );
+
+  status("Packaging behavior and resource packs...");
+
+  const bpBlob = await bp.generateAsync({
+   type:"uint8array"
+  });
+
+  const rpBlob = await rp.generateAsync({
+   type:"uint8array"
+  });
 
   outer.file("AI_Fusion_Lab_BP.mcpack",bpBlob);
   outer.file("AI_Fusion_Lab_RP.mcpack",rpBlob);
 
-  const finalBlob=await outer.generateAsync({type:"blob"});
-  const url=URL.createObjectURL(finalBlob);
+  const finalBlob = await outer.generateAsync({
+   type:"blob"
+  });
 
-  const link=document.createElement("a");
-  link.href=url;
-  link.download="AI_Fusion_Lab.mcaddon";
+  const url = URL.createObjectURL(finalBlob);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "AI_Fusion_Lab.mcaddon";
+
   document.body.appendChild(link);
   link.click();
   link.remove();
 
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  setTimeout(() => URL.revokeObjectURL(url),30000);
 
   status(
-   "Download started! Import AI_Fusion_Lab.mcaddon into Minecraft. Activate BOTH packs, then place a NEW Lodestone."
+   "Download started!\\n\\n" +
+   "Import AI_Fusion_Lab.mcaddon into Minecraft.\\n" +
+   "Activate BOTH packs.\\n" +
+   "Create a world and place a NEW Lodestone.\\n" +
+   "Drop two items nearby to test fusion."
   );
 
- }catch(error){
-  status("ERROR: "+error.message);
- }finally{
-  button.disabled=false;
+ } catch (error) {
+  status("ERROR: " + error.message);
+ } finally {
+  button.disabled = false;
  }
 }
 
